@@ -3,16 +3,13 @@
 
 import { useForm, ValidationError } from "@formspree/react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Mail, Phone, Linkedin, Github, Send, CheckCircle, Loader2, MapPin, Calendar, Sparkles, MessageSquare } from "lucide-react";
-import Button from "./ui/Button";
-import Waves from "./reactbits/Waves";
-import Footer from "./Footer";
-import { fadeInUp, staggerContainer } from "../styles/motion";
+import { Mail, Phone, Linkedin, Github, Send, CheckCircle, Loader2, MapPin, Sparkles, MessageSquare, AlertCircle } from "lucide-react";
+import Button from "@/components/ui/Button";
+import Waves from "@/components/reactbits/Waves";
+import Footer from "@/components/Footer";
+import { fadeInUp, staggerContainer } from "@/styles/motion";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const DIRECT_INFO = [
   {
@@ -32,36 +29,54 @@ const DIRECT_INFO = [
     label: "Location",
     value: "Makassar, Indonesia (WITA / UTC+8)",
   },
-  {
-    icon: Calendar,
-    label: "Availability",
-    value: "Open to Full-time Internship · 2026",
-  },
 ];
 
 export default function ContactSection() {
   const [state, handleSubmit] = useForm("myeggpre");
   const shouldReduceMotion = useReducedMotion();
+  const [sectionVariants, groupVariants, cardVariants] = useMotionVariants(
+    fadeInUp,
+    staggerContainer,
+    fadeInUp
+  );
   const sectionRef = useRef(null);
   const gradientRef = useRef(null);
 
   useEffect(() => {
-    if (shouldReduceMotion || !sectionRef.current || !gradientRef.current) return;
+    if (shouldReduceMotion || !sectionRef.current || !gradientRef.current) return undefined;
 
-    const ctx = gsap.context(() => {
-      gsap.to(gradientRef.current, {
-        opacity: 0.15,
-        ease: "none",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 1,
-        },
+    let ctx;
+    let cancelled = false;
+
+    // GSAP + ScrollTrigger are pulled in on demand so they stay out of the
+    // initial bundle for visitors who never reach this section.
+    (async () => {
+      const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+      if (cancelled || !sectionRef.current || !gradientRef.current) return;
+
+      gsap.registerPlugin(ScrollTrigger);
+
+      ctx = gsap.context(() => {
+        gsap.to(gradientRef.current, {
+          opacity: 0.15,
+          ease: "none",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 1,
+          },
+        });
       });
-    });
+    })();
 
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      if (ctx) ctx.revert();
+    };
   }, [shouldReduceMotion]);
 
   return (
@@ -95,7 +110,7 @@ export default function ContactSection() {
 
       <section id="contact" className="relative scroll-mt-20 md:scroll-mt-28 pt-20 sm:pt-28 pb-10 sm:pb-14 z-10">
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <motion.div ref={sectionRef} variants={fadeInUp} className="mb-10 lg:mb-12">
+        <motion.div ref={sectionRef} variants={sectionVariants} className="mb-10 lg:mb-12">
           <div className="flex items-center gap-2 mb-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-accent-primary bg-accent-soft rounded-full border border-accent-primary/20">
               <Sparkles size={13} className="text-accent-primary" />
@@ -109,16 +124,16 @@ export default function ContactSection() {
             Let&apos;s build something resilient.
           </h2>
           <p className="text-text-body text-base md:text-lg max-w-2xl leading-relaxed">
-            Interested in software engineering roles, internship opportunities, or discussing applied AI systems? Drop a line below.
+            Interested in software engineering roles, full-time opportunities, or discussing applied AI systems? Drop a line below.
           </p>
         </motion.div>
 
         <motion.div
-          variants={staggerContainer}
+          variants={groupVariants}
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
         >
           {/* Form */}
-          <motion.div variants={fadeInUp} className="lg:col-span-7">
+          <motion.div variants={cardVariants} className="lg:col-span-7">
             {state.succeeded ? (
               <div className="rounded-3xl border border-white/10 bg-[#141412] p-8 md:p-12 flex flex-col items-center justify-center gap-4 text-center min-h-[420px] shadow-2xl shadow-black/40">
                 <div className="p-4 rounded-2xl bg-accent-soft text-accent-primary">
@@ -134,6 +149,36 @@ export default function ContactSection() {
                 onSubmit={handleSubmit}
                 className="rounded-3xl border border-white/10 bg-[#141412] p-6 sm:p-8 md:p-10 space-y-5 shadow-2xl shadow-black/40"
               >
+                {/* Honeypot — hidden from humans & assistive tech. Bots that fill
+                    it are silently dropped by Formspree (spam protection). */}
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="contact-gotcha">Leave this field empty</label>
+                  <input
+                    id="contact-gotcha"
+                    type="text"
+                    name="_gotcha"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
+
+                {/* Form-level errors (network / rate limit / server rejection) */}
+                {state.errors && state.errors.getFormErrors && state.errors.getFormErrors().length > 0 && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-xl border border-accent-primary/40 bg-accent-soft px-4 py-3 text-xs text-text-heading"
+                  >
+                    <AlertCircle size={16} className="mt-0.5 shrink-0 text-accent-primary" />
+                    <span>
+                      Something went wrong sending your message. Please try again, or email{" "}
+                      <a href="mailto:nabilmkr16@gmail.com" className="font-semibold text-accent-primary underline">
+                        nabilmkr16@gmail.com
+                      </a>{" "}
+                      directly.
+                    </span>
+                  </div>
+                )}
+
                 <div>
                   <label htmlFor="contact-name" className="block text-xs font-bold uppercase tracking-wider text-text-heading mb-2">
                     Name
@@ -143,6 +188,8 @@ export default function ContactSection() {
                     type="text"
                     name="name"
                     required
+                    maxLength={120}
+                    autoComplete="name"
                     className="w-full px-4 py-3.5 rounded-xl bg-[#0d0d0c] border border-white/10 text-text-heading text-sm placeholder:text-white/50 focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/30 transition-all duration-200 outline-none"
                     placeholder="Your full name"
                   />
@@ -158,6 +205,8 @@ export default function ContactSection() {
                     type="email"
                     name="email"
                     required
+                    maxLength={254}
+                    autoComplete="email"
                     className="w-full px-4 py-3.5 rounded-xl bg-[#0d0d0c] border border-white/10 text-text-heading text-sm placeholder:text-white/50 focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/30 transition-all duration-200 outline-none"
                     placeholder="you@company.com"
                   />
@@ -172,6 +221,7 @@ export default function ContactSection() {
                     id="contact-message"
                     name="message"
                     required
+                    maxLength={5000}
                     rows={5}
                     className="w-full px-4 py-3.5 rounded-xl bg-[#0d0d0c] border border-white/10 text-text-heading text-sm placeholder:text-white/50 focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/30 transition-all duration-200 outline-none resize-none"
                     placeholder="What would you like to build or discuss?"
@@ -202,7 +252,7 @@ export default function ContactSection() {
           </motion.div>
 
           {/* Structured Info Card */}
-          <motion.div variants={fadeInUp} className="lg:col-span-5 space-y-6">
+          <motion.div variants={cardVariants} className="lg:col-span-5 space-y-6">
             <div className="rounded-3xl border border-white/10 bg-[#141412] p-6 sm:p-8 md:p-9 space-y-6 shadow-2xl shadow-black/40">
               <div className="flex items-center justify-between pb-4 border-b border-white/10">
                 <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-accent-primary flex items-center gap-2">

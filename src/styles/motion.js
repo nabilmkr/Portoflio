@@ -45,6 +45,17 @@ export const staggerContainer = {
   },
 };
 
+/* Tighter stagger used by the case-study panel content list */
+export const staggerGroup = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.07,
+      delayChildren: 0.1,
+    },
+  },
+};
+
 export const heroPortrait = {
   hidden: {
     opacity: 0,
@@ -113,6 +124,25 @@ export const slideInLeft = {
     },
   },
 };
+
+/* ------------------------------------------------------------------ */
+/* Reduced-motion guard — single source of truth for prefers-reduced-motion */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Instant, no-op variant set used whenever the user prefers reduced motion.
+ * Every component should resolve its variants through `withReducedMotion`
+ * (or the `useMotionVariants` hook) instead of re-declaring this object.
+ */
+export const reducedMotionVariants = {
+  hidden: { opacity: 1 },
+  visible: { opacity: 1 },
+};
+
+/** Pick `variants`, or the instant no-op set when reduced motion is preferred. */
+export function withReducedMotion(variants, shouldReduceMotion) {
+  return shouldReduceMotion ? reducedMotionVariants : variants;
+}
 
 export const slideInRight = {
   hidden: { opacity: 0, x: 32 },

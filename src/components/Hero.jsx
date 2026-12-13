@@ -1,30 +1,20 @@
 /* 04_Component_Spec.md §2 — Hero */
 /* Redesigned into an Interactive Asymmetric Bento Grid */
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   Download,
   Mail,
-  Sparkles,
   Code2,
 } from "lucide-react";
-import { staggerContainer, fadeInUp } from "../styles/motion";
-import Waves from "./reactbits/Waves";
-import DecryptedText from "./reactbits/DecryptedText";
-import ShinyText from "./reactbits/ShinyText";
-import SpotlightCard from "./reactbits/SpotlightCard";
+import { staggerContainer, fadeInUp } from "@/styles/motion";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
+import Waves from "@/components/reactbits/Waves";
+import SpotlightCard from "@/components/reactbits/SpotlightCard";
 
 export default function Hero() {
-  const shouldReduceMotion = useReducedMotion();
-
-  const containerVariants = shouldReduceMotion
-    ? { hidden: { opacity: 1 }, visible: { opacity: 1 } }
-    : staggerContainer;
-
-  const itemVariants = shouldReduceMotion
-    ? { hidden: { opacity: 1 }, visible: { opacity: 1 } }
-    : fadeInUp;
+  const [containerVariants, itemVariants] = useMotionVariants(staggerContainer, fadeInUp);
 
   const scrollToSection = (e, id) => {
     e.preventDefault();
@@ -37,7 +27,7 @@ export default function Hero() {
   return (
     <section
       id="hero"
-      className="relative min-h-screen flex flex-col justify-center pt-24 pb-16 lg:pt-28 lg:pb-20 overflow-hidden"
+      className="relative min-h-screen flex flex-col justify-center bg-bg-primary text-text-body pt-24 pb-16 lg:pt-28 lg:pb-20 overflow-hidden"
     >
       {/* Interactive Perlin noise waves background */}
       <Waves
@@ -82,46 +72,28 @@ export default function Hero() {
               borderColor="rgba(232, 97, 58, 0.35)"
             >
               <div>
-                {/* Status Header */}
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8 pb-4 border-b border-white/10">
-                  <span className="inline-flex items-center gap-2 px-3.5 py-1 text-xs font-semibold text-accent-primary bg-accent-soft rounded-full border border-accent-primary/20">
-                    <span className="w-1.5 h-1.5 bg-accent-primary rounded-full animate-pulse" aria-hidden="true" />
-                    <ShinyText text="Open to Full-time Internship · 2026" className="text-accent-primary" />
-                  </span>
+                  <span className="text-sm font-semibold text-text-heading">Nabil Makarim</span>
                   <span className="text-xs uppercase tracking-[0.2em] text-white/70 font-medium">
                     Makassar, Indonesia
                   </span>
                 </div>
 
-                {/* Identity & Eyebrow */}
-                <div className="text-xs font-bold uppercase tracking-[0.22em] text-accent-primary mb-3 flex flex-wrap items-center gap-2">
-                  <Sparkles size={14} className="text-accent-primary shrink-0" />
-                  <span className="text-white/80">Nabil Makarim ·</span>
-                  <DecryptedText
-                    text="Informatics Engineer · Full-Stack & Applied AI"
-                    animateOn="view"
-                    speed={35}
-                    maxIterations={12}
-                    className="text-accent-primary font-mono tracking-normal"
-                    encryptedClassName="text-white/50 font-mono tracking-normal"
-                  />
-                </div>
-
                 {/* Main Headline */}
                 <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.04em] text-text-heading leading-[1.08] mb-4 sm:mb-6">
-                  Building useful software for complex ideas.
+                  Backend APIs &amp; applied AI.
                 </h1>
 
                 {/* Bio Statement */}
                 <p className="text-sm sm:text-base lg:text-lg text-text-body font-normal leading-relaxed max-w-2xl mb-6">
-                  Informatics Engineering student building production-grade web systems and applied AI — turning
-                  real-world problems into clear, resilient digital products.
+                  Selected work includes a FastAPI skill-matching pipeline, a Laravel backend for a finance app,
+                  and an edge computer vision prototype.
                 </p>
 
                 {/* Verified Metrics Ribbon */}
                 <div className="grid grid-cols-3 gap-3 sm:gap-6 py-4 my-6 border-y border-white/10">
                   <div>
-                    <span className="block text-2xl sm:text-3xl font-extrabold text-white tracking-tight">4</span>
+                    <span className="block text-2xl sm:text-3xl font-extrabold text-white tracking-tight">5</span>
                     <span className="text-[11px] text-white/60 block mt-0.5 font-medium">Featured Systems</span>
                   </div>
                   <div className="border-l border-white/10 pl-3 sm:pl-6">
@@ -147,8 +119,8 @@ export default function Hero() {
                 </a>
 
                 <a
-                  href="/resume/resume.pdf"
-                  download
+                  href="/resume/nabil-makarim-resume.pdf"
+                  download="Nabil-Makarim-Resume.pdf"
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-medium border border-white/15 bg-white/[0.02] text-text-heading hover:border-white/40 hover:bg-white/[0.05] transition-all duration-300 active:scale-[0.98]"
                 >
                   <Download size={16} />
@@ -224,19 +196,19 @@ export default function Hero() {
                     <div className="flex items-center gap-2 mb-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-accent-primary" />
                       <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-accent-primary">
-                        Current Trajectory
+                        Internship Experience
                       </p>
                     </div>
                     <p className="text-sm font-semibold text-text-heading">
                       Software Engineer Intern · Kalla Transport &amp; Logistik
                     </p>
                     <p className="text-xs text-white/70 mt-0.5">
-                      Full-stack architecture &amp; applied AI systems
+                      Internal logistics software
                     </p>
                   </div>
                   <div className="text-right hidden sm:block">
                     <span className="text-[10px] uppercase tracking-[0.2em] text-white/60 block">Focus</span>
-                    <span className="text-xs text-white/80 font-medium">Web &amp; LLM</span>
+                    <span className="text-xs text-white/80 font-medium">APIs &amp; AI</span>
                   </div>
                 </div>
               </div>

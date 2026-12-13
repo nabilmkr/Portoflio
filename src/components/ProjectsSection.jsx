@@ -1,32 +1,59 @@
 /* 04_Component_Spec.md §4 — ProjectsSection */
 /* White Editorial Canvas (High-Contrast Clean Exhibition) */
 
-import { useCallback, useEffect, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import ProjectCard from "./ProjectCard";
-import CaseStudyPanel from "./CaseStudyPanel";
-import ClickSpark from "./reactbits/ClickSpark";
-import Magnet from "./reactbits/Magnet";
-import Waves from "./reactbits/Waves";
-import { fadeInUp, staggerContainer } from "../styles/motion";
-import projects from "../data/projects";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import ProjectCard from "@/components/ProjectCard";
+import ClickSpark from "@/components/reactbits/ClickSpark";
+import Magnet from "@/components/reactbits/Magnet";
+import Waves from "@/components/reactbits/Waves";
+import projects from "@/data/projects";
 import { Sparkles, Layers, Cpu, Globe } from "lucide-react";
 
+// The case-study modal (panel UI + ~40 kB of narrative data) is only ever
+// needed after a card is opened, so it lives in its own lazily-fetched chunk.
+const CaseStudyPanel = lazy(() => import("./CaseStudyPanel"));
+
+/* Filter categories are derived from the project data (`p.category`), so
+   adding/removing a project never requires editing a hardcoded id list. */
+const FILTER_META = {
+  all: { label: "All Systems", icon: Layers },
+  ai: { label: "Applied AI & CV", icon: Cpu },
+  web: { label: "Full-Stack Web", icon: Globe },
+};
+
+const CATEGORY_ORDER = ["ai", "web"];
+
 const FILTER_OPTIONS = [
-  { id: "all", label: "All Systems", count: 4, icon: Layers },
-  { id: "ai", label: "Applied AI & CV", count: 3, icon: Cpu },
-  { id: "web", label: "Full-Stack Web", count: 1, icon: Globe },
+  { id: "all", ...FILTER_META.all, count: projects.length },
+  ...CATEGORY_ORDER.map((id) => ({
+    id,
+    ...FILTER_META[id],
+    count: projects.filter((p) => p.category === id).length,
+  })).filter((option) => option.count > 0),
 ];
+
+/* Bento column spans applied positionally to the "All" grid, so the layout
+   stays data-driven instead of indexing projects by hardcoded id. */
+const BENTO_SPANS = ["lg:col-span-12", "lg:col-span-6", "lg:col-span-6", "lg:col-span-6", "lg:col-span-6"];
 
 export default function ProjectsSection() {
   const [selectedProject, setSelectedProject] = useState(null);
+  const [hasOpenedPanel, setHasOpenedPanel] = useState(false);
   const [activeFilter, setActiveFilter] = useState("all");
-  const shouldReduceMotion = useReducedMotion();
 
   /* Pass project id from card, find full object in projects array */
   const openProject = useCallback((projectId) => {
     const project = projects.find((p) => p.id === projectId);
-    if (project) setSelectedProject(project);
+    if (project) {
+      setHasOpenedPanel(true);
+      setSelectedProject(project);
+    }
+  }, []);
+
+  /* Warm the lazily-loaded case-study chunk on hover/focus so opening feels instant */
+  const preloadCaseStudy = useCallback(() => {
+    import("./CaseStudyPanel");
   }, []);
 
   const closeProject = useCallback(() => {
@@ -53,23 +80,17 @@ export default function ProjectsSection() {
 
   if (!projects || projects.length === 0) return null;
 
-  /* Filter logic */
-  const filteredProjects = projects.filter((p) => {
-    if (activeFilter === "all") return true;
-    if (activeFilter === "ai") {
-      return p.id === "gap-sense" || p.id === "cuanify" || p.id === "smart-fan-control";
-    }
-    if (activeFilter === "web") {
-      return p.id === "luxe-news";
-    }
-    return true;
-  });
+  /* Filter logic — category-based, never keyed to hardcoded project ids */
+  const filteredProjects =
+    activeFilter === "all"
+      ? projects
+      : projects.filter((p) => p.category === activeFilter);
 
   return (
-    <section id="projects" className="relative scroll-mt-16 sm:scroll-mt-24 border-t border-[#e3e1d8]">
-      {/* ── Main Section Ground: Pure Warm White Canvas (#f8f8f6) with ClickSpark Interactivity ── */}
+    <section id="projects" className="relative scroll-mt-16 sm:scroll-mt-24 border-t border-border-warm">
+      {/* ── Main Section Ground: Pure Warm White Canvas with ClickSpark Interactivity ── */}
       <ClickSpark sparkColor="#e8613a" sparkSize={11} sparkRadius={22} sparkCount={9} duration={400}>
-        <div className="relative bg-[#f8f8f6] text-[#111110] pt-14 sm:pt-20 pb-16 sm:pb-20 overflow-hidden">
+        <div className="relative bg-canvas-white text-ink pt-14 sm:pt-20 pb-16 sm:pb-20 overflow-hidden">
           {/* Subtle Architectural Waves Contour Pattern */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-75" aria-hidden="true">
             <Waves
@@ -104,7 +125,7 @@ export default function ProjectsSection() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-mono font-bold uppercase tracking-[0.22em] text-white bg-[#111110] rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-mono font-bold uppercase tracking-[0.22em] text-white bg-ink rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
                     <Sparkles size={13} className="text-[#e8613a]" />
                     Editorial Canvas // White
                   </span>
@@ -113,16 +134,16 @@ export default function ProjectsSection() {
                   </span>
                 </div>
 
-                <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-[#0a0a0a] leading-[1.08]">
+                <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-ink-heading leading-[1.08]">
                   Featured Works
                 </h2>
-                <p className="text-sm sm:text-base lg:text-lg text-[#525049] font-normal leading-relaxed max-w-2xl mt-3">
-                  Real-world web platforms, computer vision engines, and practical AI implementations presented on crisp architectural cards.
+                <p className="text-sm sm:text-base lg:text-lg text-ink-body font-normal leading-relaxed max-w-2xl mt-3">
+                  Case studies covering the problem, implementation decisions, and what each project delivered.
                 </p>
               </div>
 
               {/* Filter Tabs Capsule with React Bits Magnet */}
-              <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#eceae3] border border-[#dedcd2] self-start md:self-auto shadow-sm">
+              <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-canvas-alt border border-border-warm-soft self-start md:self-auto shadow-sm">
                 {FILTER_OPTIONS.map((tab) => {
                   const isActive = activeFilter === tab.id;
                   const Icon = tab.icon;
@@ -133,13 +154,13 @@ export default function ProjectsSection() {
                         className={`relative flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 ${
                           isActive
                             ? "text-white font-bold"
-                            : "text-[#5e5c54] hover:text-[#111110] hover:bg-black/[0.04]"
+                            : "text-[#5e5c54] hover:text-ink hover:bg-black/[0.04]"
                         }`}
                       >
                         {isActive && (
                           <motion.div
                             layoutId="activeFilterPill"
-                            className="absolute inset-0 rounded-xl bg-[#111110] shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
+                            className="absolute inset-0 rounded-xl bg-ink shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
                             transition={{ type: "spring", stiffness: 420, damping: 32 }}
                           />
                         )}
@@ -167,7 +188,7 @@ export default function ProjectsSection() {
           <motion.div layout className="space-y-6 sm:space-y-8">
             <AnimatePresence mode="popLayout">
               {activeFilter === "all" ? (
-                /* ── Full Editorial Bento Layout (All 4 Projects) ── */
+                /* ── Full Editorial Bento Layout ── */
                 <motion.div
                   key="all-bento"
                   initial={{ opacity: 0, y: 16 }}
@@ -176,41 +197,19 @@ export default function ProjectsSection() {
                   transition={{ duration: 0.35 }}
                   className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch"
                 >
-                  {/* Tile 1: Gap Sense (Command Center AI — Full Width 12 cols) */}
-                  <div className="lg:col-span-12">
-                    <ProjectCard
-                      {...projects[0]}
-                      onOpen={openProject}
-                      isFeatured={true}
-                    />
-                  </div>
-
-                  {/* Tile 2: Cuanify (FinTech Assistant — 6 cols) */}
-                  <div className="lg:col-span-6">
-                    <ProjectCard
-                      {...projects[1]}
-                      onOpen={openProject}
-                      isFeatured={false}
-                    />
-                  </div>
-
-                  {/* Tile 3: Luxe News (Full-Scale News Portal — 6 cols) */}
-                  <div className="lg:col-span-6">
-                    <ProjectCard
-                      {...projects[2]}
-                      onOpen={openProject}
-                      isFeatured={false}
-                    />
-                  </div>
-
-                  {/* Tile 4: Smart Fan CV Control (Edge Computer Vision — Full Width 12 cols) */}
-                  <div className="lg:col-span-12">
-                    <ProjectCard
-                      {...projects[3]}
-                      onOpen={openProject}
-                      isFeatured={true}
-                    />
-                  </div>
+                  {projects.map((project, index) => {
+                    const span = BENTO_SPANS[index % BENTO_SPANS.length];
+                    return (
+                      <div key={project.id} className={span}>
+                        <ProjectCard
+                          {...project}
+                          onOpen={openProject}
+                          onPrefetch={preloadCaseStudy}
+                          isFeatured={span.includes("col-span-12")}
+                        />
+                      </div>
+                    );
+                  })}
                 </motion.div>
               ) : (
                 /* ── Filtered Layout (Clean Grid of matching items) ── */
@@ -231,6 +230,7 @@ export default function ProjectsSection() {
                       key={project.id}
                       {...project}
                       onOpen={openProject}
+                      onPrefetch={preloadCaseStudy}
                       isFeatured={filteredProjects.length === 1}
                     />
                   ))}
@@ -242,12 +242,18 @@ export default function ProjectsSection() {
         </div>
       </ClickSpark>
 
-      {/* Case Study Full-Screen Modal */}
-      <CaseStudyPanel
-        projectId={selectedProject?.id}
-        open={Boolean(selectedProject)}
-        onClose={closeProject}
-      />
+      {/* Case Study Full-Screen Modal (lazy chunk, warmed on card hover) */}
+      {hasOpenedPanel && (
+        <Suspense fallback={null}>
+          <CaseStudyPanel
+            projectId={selectedProject?.id}
+            demoUrl={selectedProject?.demoUrl}
+            demoMedia={selectedProject?.demoMedia}
+            open={Boolean(selectedProject)}
+            onClose={closeProject}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

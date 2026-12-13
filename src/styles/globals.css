@@ -7,8 +7,12 @@
 @tailwind utilities;
 
 @layer base {
+  /* Page ground = the light "middle act" canvas. The dark Hero and
+     Contact/Footer sections paint their own dark ground, so the body no
+     longer needs to be pinned obsidian (which leaked a dark gap while
+     scrolling through the white sections). */
   html {
-    @apply bg-[#0d0d0c];
+    @apply bg-canvas-white;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -17,7 +21,7 @@
 
   /* Anchor offset for fixed header */
   body {
-    @apply bg-[#0d0d0c] text-text-body font-sans;
+    @apply bg-canvas-white text-ink-body font-sans;
     margin: 0;
     padding: 0;
     scroll-padding-top: 5rem;

@@ -6,69 +6,100 @@
 import { Suspense, lazy, useEffect } from "react";
 import { useReducedMotion } from "framer-motion";
 import Lenis from "lenis";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ErrorBoundary } from "./components/ErrorBoundary";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
-import Navbar from "./components/Navbar";
-import Hero from "./components/Hero";
+import Navbar from "@/components/Navbar";
+import Hero from "@/components/Hero";
 import { Analytics } from "@vercel/analytics/react";
+import { useThemeColor } from "@/hooks/useThemeColor";
 
-const ProjectsSection = lazy(() => import("./components/ProjectsSection"));
-const SkillsSection = lazy(() => import("./components/SkillsSection"));
-const ExperienceSection = lazy(() => import("./components/ExperienceSection"));
-const ContactSection = lazy(() => import("./components/ContactSection"));
+const ProjectsSection = lazy(() => import("@/components/ProjectsSection"));
+const SkillsSection = lazy(() => import("@/components/SkillsSection"));
+const ExperienceSection = lazy(() => import("@/components/ExperienceSection"));
+const ContactSection = lazy(() => import("@/components/ContactSection"));
 
 function SectionSkeleton() {
   return (
     <div className="py-16 md:py-24 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full animate-pulse">
-      <div className="h-10 w-48 bg-white/5 rounded-lg mb-4"></div>
-      <div className="h-4 w-96 bg-white/5 rounded mt-2 mb-10"></div>
-      <div className="h-64 bg-white/5 rounded-2xl w-full"></div>
+      <div className="h-10 w-48 bg-ink/10 rounded-lg mb-4"></div>
+      <div className="h-4 w-96 max-w-full bg-ink/10 rounded mt-2 mb-10"></div>
+      <div className="h-64 bg-ink/10 rounded-2xl w-full"></div>
     </div>
   );
 }
 
 export default function App() {
   const shouldReduceMotion = useReducedMotion();
+  useThemeColor();
 
   useEffect(() => {
-    // Register GSAP ScrollTrigger globally
-    gsap.registerPlugin(ScrollTrigger);
-
     if (shouldReduceMotion) {
       return undefined;
     }
 
-    // Initialize Lenis for smooth scrolling
+    // Initialize Lenis for smooth scrolling. `autoRaf` lets Lenis drive its
+    // own requestAnimationFrame loop, so smooth scrolling never depends on
+    // GSAP being present on the critical path.
     const lenis = new Lenis({
+      autoRaf: true,
       duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smooth: true,
-      smoothTouch: false,
+      smoothWheel: true,
+      syncTouch: false,
       touchMultiplier: 2,
     });
 
-    // Synchronize Lenis with GSAP ScrollTrigger
-    lenis.on("scroll", ScrollTrigger.update);
+    let cancelled = false;
+    let disposeScrollTrigger = () => {};
 
-    const raf = (time) => {
-      lenis.raf(time * 1000);
+    // GSAP + ScrollTrigger are only needed to keep ScrollTrigger's internal
+    // scroll position in sync with Lenis. They are imported in a separate,
+    // lazily-fetched chunk *after* first paint so they never block the
+    // initial render/parse of the entry bundle.
+    const loadScrollTriggerBridge = async () => {
+      const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+      if (cancelled) return;
+
+      gsap.registerPlugin(ScrollTrigger);
+
+      const onScroll = () => ScrollTrigger.update();
+      lenis.on("scroll", onScroll);
+
+      disposeScrollTrigger = () => {
+        lenis.off("scroll", onScroll);
+        ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      };
     };
 
-    // Connect GSAP ticker to Lenis
-    gsap.ticker.add(raf);
-    gsap.ticker.lagSmoothing(0);
+    // Prefer idle time; fall back to a short timer on browsers without it.
+    let idleHandle;
+    let timerHandle;
+    if ("requestIdleCallback" in window) {
+      idleHandle = window.requestIdleCallback(loadScrollTriggerBridge, {
+        timeout: 2500,
+      });
+    } else {
+      timerHandle = window.setTimeout(loadScrollTriggerBridge, 1200);
+    }
 
     return () => {
+      cancelled = true;
+      if (idleHandle && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timerHandle) {
+        window.clearTimeout(timerHandle);
+      }
+      disposeScrollTrigger();
       lenis.destroy();
-      ScrollTrigger.getAll().forEach((t) => t.kill());
-      gsap.ticker.remove(raf);
     };
   }, [shouldReduceMotion]);
 
   return (
-    <div className="min-h-screen bg-bg-primary">
+    <div className="min-h-screen bg-canvas-white">
       <Navbar />
       <main>
         <Hero />

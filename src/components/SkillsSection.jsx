@@ -1,15 +1,16 @@
 /* 04_Component_Spec.md §5 — SkillsSection */
 /* White Editorial Canvas (High-Contrast Clean Exhibition) */
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Code2, Layout, Database, Cpu, Cloud, Wrench, Sparkles, Terminal } from "lucide-react";
-import SectionWrapper from "./ui/SectionWrapper";
-import { fadeInUp, staggerContainer } from "../styles/motion";
-import Tag from "./ui/Tag";
-import skills from "../data/skills";
-import SpotlightCard from "./reactbits/SpotlightCard";
-import ShinyText from "./reactbits/ShinyText";
-import Waves from "./reactbits/Waves";
+import SectionWrapper from "@/components/ui/SectionWrapper";
+import { fadeInUp, staggerContainer } from "@/styles/motion";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
+import Tag from "@/components/ui/Tag";
+import skills from "@/data/skills";
+import SpotlightCard from "@/components/reactbits/SpotlightCard";
+import ShinyText from "@/components/reactbits/ShinyText";
+import Waves from "@/components/reactbits/Waves";
 
 const CATEGORY_ICONS = {
   "Languages": Code2,
@@ -30,22 +31,14 @@ const CATEGORY_SUBTITLES = {
 };
 
 export default function SkillsSection() {
-  const shouldReduceMotion = useReducedMotion();
-
-  const containerVariants = shouldReduceMotion
-    ? { hidden: { opacity: 1 }, visible: { opacity: 1 } }
-    : fadeInUp;
-
-  const itemVariants = shouldReduceMotion
-    ? { hidden: { opacity: 1 }, visible: { opacity: 1 } }
-    : fadeInUp;
-
-  const staggerVariants = shouldReduceMotion
-    ? { hidden: { opacity: 1 }, visible: { opacity: 1 } }
-    : staggerContainer;
+  const [containerVariants, itemVariants, staggerVariants] = useMotionVariants(
+    fadeInUp,
+    fadeInUp,
+    staggerContainer
+  );
 
   return (
-    <SectionWrapper id="skills" className="bg-[#f8f8f6] text-[#111110] relative overflow-hidden py-16 sm:py-24">
+    <SectionWrapper id="skills" className="bg-canvas-white text-ink relative overflow-hidden py-16 sm:py-24">
       {/* Subtle Architectural Waves Contour Pattern */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-75" aria-hidden="true">
         <Waves
@@ -72,7 +65,7 @@ export default function SkillsSection() {
       <div className="relative z-10">
         <motion.div variants={containerVariants} className="mb-12 sm:mb-16">
           <div className="flex items-center gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-mono font-bold uppercase tracking-[0.22em] text-white bg-[#111110] rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-mono font-bold uppercase tracking-[0.22em] text-white bg-ink rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
               <Sparkles size={13} className="text-[#e8613a]" />
               Capabilities // 02
             </span>
@@ -80,10 +73,10 @@ export default function SkillsSection() {
               Production &amp; Applied AI
             </span>
           </div>
-          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-[#0a0a0a] leading-[1.08] mb-3">
+          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-ink-heading leading-[1.08] mb-3">
             Tech Stack &amp; Skills
           </h2>
-          <p className="text-sm sm:text-base lg:text-lg text-[#525049] font-normal leading-relaxed max-w-2xl mt-3">
+          <p className="text-sm sm:text-base lg:text-lg text-ink-body font-normal leading-relaxed max-w-2xl mt-3">
             Tested frameworks, modern databases, and machine learning pipelines used to build resilient software and applied AI tools.
           </p>
         </motion.div>
@@ -102,7 +95,7 @@ export default function SkillsSection() {
               <motion.div
                 key={group.id}
                 variants={itemVariants}
-                className={`group relative rounded-3xl border border-[#e3e1d8] bg-white text-[#111110] shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] hover:border-[#111110]/40 transition-all duration-300 overflow-hidden ${
+                className={`group relative rounded-3xl border border-border-warm bg-white text-ink shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] hover:border-ink/40 transition-all duration-300 overflow-hidden ${
                   isWide ? "md:col-span-2 lg:col-span-2" : "col-span-1"
                 }`}
               >
@@ -115,11 +108,11 @@ export default function SkillsSection() {
                     {/* Header */}
                     <div className="flex items-start justify-between gap-3 mb-6 pb-4 border-b border-black/[0.08]">
                       <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-2xl bg-[#eceae3] text-[#e8613a] shrink-0 border border-[#dedcd2]">
+                        <div className="p-2.5 rounded-2xl bg-canvas-alt text-[#e8613a] shrink-0 border border-border-warm-soft">
                           <IconComponent size={18} strokeWidth={2} />
                         </div>
                         <div>
-                          <h3 className="text-base sm:text-lg font-bold text-[#0a0a0a] group-hover:text-black transition-colors">
+                          <h3 className="text-base sm:text-lg font-bold text-ink-heading group-hover:text-black transition-colors">
                             {group.category}
                           </h3>
                           {subtitle && (
@@ -131,7 +124,7 @@ export default function SkillsSection() {
                       </div>
 
                       {isWide ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#111110] text-[10px] font-mono font-bold uppercase tracking-wider text-white shadow-sm shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ink text-[10px] font-mono font-bold uppercase tracking-wider text-white shadow-sm shrink-0">
                           <Terminal size={12} className="text-[#e8613a]" />
                           <ShinyText text="Core Emphasis" className="text-white font-mono font-bold" />
                         </span>
@@ -147,7 +140,7 @@ export default function SkillsSection() {
                       {group.items.map((item) => (
                         <Tag
                           key={item}
-                          className="bg-[#f2f0e8] text-[#1c1b18] font-mono text-[11px] font-bold border border-[#dedcd2] hover:bg-[#111110] hover:text-white hover:border-[#111110] transition-all duration-200"
+                          className="bg-canvas-alt text-ink font-mono text-[11px] font-bold border border-border-warm-soft hover:bg-ink hover:text-white hover:border-ink transition-all duration-200"
                         >
                           {item}
                         </Tag>

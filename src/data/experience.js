@@ -87,9 +87,9 @@ export const workHistory = [
     id: "kalla-logistik",
     org: "Kalla Transport & Logistik",
     role: "Software Engineer Intern",
-    period: "Sep 2026 – Present",
-    current: true,
+    period: "2026",
+    current: false,
     note:
-      "Contributing to an internal software project, translating operational needs into practical product improvements and supporting the team through implementation, testing, and iteration.",
+      "Contributed to internal logistics software by translating operational needs into product improvements and supporting implementation and testing.",
   },
 ];

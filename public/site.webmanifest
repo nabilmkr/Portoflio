@@ -1,7 +1,7 @@
 {
   "name": "Nabil Makarim Portfolio",
   "short_name": "Nabil Makarim",
-  "description": "Portfolio of Nabil Makarim, Full-Stack Web & Applied AI Developer.",
+  "description": "Portfolio of Nabil Makarim, Full-Stack Web & Applied AI Developer. Web, mobile, and applied AI systems built with React, Laravel, FastAPI, and TensorFlow.",
   "start_url": "/",
   "icons": [
     {

@@ -4,16 +4,17 @@
 /* 03_UI_UX_Spec.md §4 — Section entry animation triggers on scroll-into-view */
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useIntersectionObserver } from "../../hooks/useIntersectionObserver";
-import { staggerContainer, clipReveal } from "../../styles/motion";
+import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
+import { staggerContainer, clipReveal, withReducedMotion } from "@/styles/motion";
 
 export default function SectionWrapper({ id, children, className = "", variant = "stagger" }) {
   const { ref, hasIntersected } = useIntersectionObserver({ threshold: 0.02, rootMargin: "50px" });
   const shouldReduceMotion = useReducedMotion();
 
-  const containerVariants = shouldReduceMotion
-    ? { hidden: { opacity: 1 }, visible: { opacity: 1 } }
-    : variant === "clip" ? clipReveal : staggerContainer;
+  const containerVariants = withReducedMotion(
+    variant === "clip" ? clipReveal : staggerContainer,
+    shouldReduceMotion
+  );
 
   return (
     <section

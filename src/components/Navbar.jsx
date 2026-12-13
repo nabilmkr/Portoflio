@@ -2,10 +2,9 @@
 /* Redesigned into a Floating Liquid Glass Island Capsule */
 
 import { useState, useEffect } from "react";
-import { Menu, X, ArrowUpRight, Sparkles } from "lucide-react";
+import { Menu, X, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { motionConfig } from "../styles/motion";
-import { rafThrottle } from "../utils/performance";
+import { rafThrottle } from "@/utils/performance";
 
 const NAV_LINKS = [
   { label: "Projects", href: "#projects" },

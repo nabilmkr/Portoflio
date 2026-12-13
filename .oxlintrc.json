@@ -1,6 +1,17 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "oxc"],
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    "graphify-out",
+    "shots",
+    ".capture",
+    ".github",
+    ".claude",
+    ".impeccable",
+    ".kiro"
+  ],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]

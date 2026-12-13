@@ -3,11 +3,11 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ExternalLink, Github, Sparkles } from "lucide-react";
-import Tag from "./ui/Tag";
-import ShinyText from "./reactbits/ShinyText";
-import SpotlightCard from "./reactbits/SpotlightCard";
-import Magnet from "./reactbits/Magnet";
+import { ExternalLink, Github, Sparkles, Play } from "lucide-react";
+import Tag from "@/components/ui/Tag";
+import ShinyText from "@/components/reactbits/ShinyText";
+import SpotlightCard from "@/components/reactbits/SpotlightCard";
+import Magnet from "@/components/reactbits/Magnet";
 
 export default function ProjectCard({
   id,
@@ -18,8 +18,10 @@ export default function ProjectCard({
   techTags,
   thumbnail,
   demoUrl,
+  demoMedia,
   repoUrl,
   onOpen,
+  onPrefetch,
   isFeatured = false,
 }) {
   const [imgError, setImgError] = useState(false);
@@ -39,15 +41,23 @@ export default function ProjectCard({
     }
   };
 
+  /* Warm the case-study chunk as soon as the user shows intent */
+  const handlePrefetch = () => {
+    if (typeof onPrefetch === "function") onPrefetch();
+  };
+
   return (
     <motion.article
       layout={isInteractive}
       layoutId={isInteractive ? `project-card-${id}` : undefined}
-      className={`group relative rounded-3xl border border-[#e3e1d8] hover:border-[#111110]/40 bg-white text-[#111110] transition-all duration-400 ease-out overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] hover:-translate-y-1.5 h-full flex ${
+      className={`group relative rounded-3xl border border-border-warm hover:border-ink/40 bg-white text-ink transition-all duration-400 ease-out overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] hover:-translate-y-1.5 h-full flex ${
         isFeatured ? "flex-col lg:flex-row" : "flex-col"
-      } focus-within:ring-2 focus-within:ring-[#111110]/70 ${isInteractive ? "cursor-pointer" : ""}`}
+      } focus-within:ring-2 focus-within:ring-ink/70 ${isInteractive ? "cursor-pointer" : ""}`}
       onClick={handleCardClick}
       onKeyDown={handleCardKeyDown}
+      onMouseEnter={handlePrefetch}
+      onFocus={handlePrefetch}
+      onTouchStart={handlePrefetch}
       role={isInteractive ? "button" : undefined}
       tabIndex={isInteractive ? 0 : undefined}
       aria-label={isInteractive ? `Open details for ${title}` : undefined}
@@ -61,8 +71,8 @@ export default function ProjectCard({
         <div
           className={`relative overflow-hidden bg-[#0d0d0c] ${
             isFeatured
-              ? "w-full lg:w-3/5 min-h-[260px] lg:min-h-[380px] border-b lg:border-b-0 lg:border-r border-[#e3e1d8]"
-              : "w-full aspect-video border-b border-[#e3e1d8]"
+              ? "w-full lg:w-3/5 min-h-[260px] lg:min-h-[380px] border-b lg:border-b-0 lg:border-r border-border-warm"
+              : "w-full aspect-video border-b border-border-warm"
           }`}
         >
           {!imgError ? (
@@ -71,7 +81,7 @@ export default function ProjectCard({
               layoutId={isInteractive ? `project-image-${id}` : undefined}
               src={thumbnail}
               alt={`${title} project thumbnail`}
-              className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.02] group-focus-within:scale-[1.02]"
+              className={`w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.02] group-focus-within:scale-[1.02] ${isFeatured ? "object-contain" : "object-cover object-top"}`}
               onError={() => setImgError(true)}
               loading="lazy"
             />
@@ -86,7 +96,7 @@ export default function ProjectCard({
           {/* Featured pill badge */}
           {isFeatured && (
             <div className="absolute top-4 left-4 z-20">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#111110]/90 backdrop-blur-md border border-white/30 rounded-full text-xs font-mono font-bold text-white shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-ink/90 backdrop-blur-md border border-white/30 rounded-full text-xs font-mono font-bold text-white shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
                 <Sparkles size={13} className="text-white shrink-0" />
                 <ShinyText text="FEATURED // 01" className="text-white font-mono font-bold" />
               </span>
@@ -95,7 +105,7 @@ export default function ProjectCard({
 
           <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100" />
           <div className="absolute bottom-0 left-0 right-0 p-4 opacity-0 transition-all duration-300 translate-y-3 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
-            <div className="inline-block rounded-xl bg-[#111110] text-white px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[0_4px_16px_rgba(0,0,0,0.5)]">
+            <div className="inline-block rounded-xl bg-ink text-white px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[0_4px_16px_rgba(0,0,0,0.5)]">
               {isFeatured ? "Read full case study ↗" : "Read case study ↗"}
             </div>
           </div>
@@ -116,7 +126,7 @@ export default function ProjectCard({
             )}
 
             <h3
-              className={`font-black text-[#0a0a0a] tracking-tight mb-3 ${
+              className={`font-black text-ink-heading tracking-tight mb-3 ${
                 isFeatured ? "text-2xl lg:text-3xl" : "text-xl"
               }`}
             >
@@ -142,7 +152,7 @@ export default function ProjectCard({
               {techTags.map((tag) => (
                 <Tag
                   key={tag}
-                  className="bg-[#f2f0e8] text-[#1c1b18] font-mono text-[11px] font-bold border border-[#dedcd2] hover:bg-[#111110] hover:text-white hover:border-[#111110] transition-all duration-200"
+                  className="bg-canvas-alt text-ink font-mono text-[11px] font-bold border border-border-warm-soft hover:bg-ink hover:text-white hover:border-ink transition-all duration-200"
                 >
                   {tag}
                 </Tag>
@@ -157,34 +167,57 @@ export default function ProjectCard({
           </div>
 
           {/* Action Links */}
-          <div className="flex items-center gap-3 pt-4 border-t border-black/[0.08]">
-            {demoUrl && (
-              <Magnet padding={20} magnetStrength={3.5}>
-                <a
-                  href={demoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono uppercase tracking-wider bg-[#111110] text-white hover:bg-black shadow-sm transition-all duration-300"
-                  aria-label={`View ${title} live demo`}
-                >
-                  <ExternalLink size={13} strokeWidth={2.5} />
-                  Demo
-                </a>
-              </Magnet>
-            )}
-            <Magnet padding={20} magnetStrength={3.5}>
-              <a
-                href={repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono uppercase tracking-wider border border-black/25 text-[#111110] hover:border-black hover:bg-black/5 transition-all duration-300"
-                aria-label={`View ${title} source code on GitHub`}
-              >
-                <Github size={13} strokeWidth={2.5} />
-                Code
-              </a>
-            </Magnet>
-          </div>
+          {(demoUrl || demoMedia?.walkthroughUrl || repoUrl) && (
+            <div className="flex items-center gap-3 pt-4 border-t border-black/[0.08]">
+              {demoUrl && (
+                <Magnet padding={20} magnetStrength={3.5}>
+                  <a
+                    href={demoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono uppercase tracking-wider bg-ink text-white hover:bg-black shadow-sm transition-all duration-300"
+                    aria-label={`View ${title} live demo`}
+                  >
+                    <ExternalLink size={13} strokeWidth={2.5} />
+                    Demo
+                  </a>
+                </Magnet>
+              )}
+              {!demoUrl && demoMedia?.walkthroughUrl && (
+                <Magnet padding={20} magnetStrength={3.5}>
+                  <a
+                    href={demoMedia.walkthroughUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono uppercase tracking-wider bg-ink text-white hover:bg-black shadow-sm transition-all duration-300"
+                    aria-label={`Watch ${title} walkthrough`}
+                  >
+                    <Play size={13} strokeWidth={2.5} className="fill-current" />
+                    Walkthrough
+                  </a>
+                </Magnet>
+              )}
+              {repoUrl && (
+                <Magnet padding={20} magnetStrength={3.5}>
+                  <a
+                    href={repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono uppercase tracking-wider border border-black/25 text-ink hover:border-black hover:bg-black/5 transition-all duration-300"
+                    aria-label={`View ${title} source code on GitHub`}
+                  >
+                    <Github size={13} strokeWidth={2.5} />
+                    Code
+                  </a>
+                </Magnet>
+              )}
+              {!demoUrl && demoMedia?.walkthroughUrl && demoMedia.gallery?.length > 0 && (
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#7a7870]">
+                  +{demoMedia.gallery.length} screens
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </SpotlightCard>
     </motion.article>
