@@ -63,7 +63,7 @@ export default function Hero() {
           {/* Hero Left Column: Editorial Headline, Mission & Verified Metrics (7 cols on desktop) */}
           <motion.div
             variants={itemVariants}
-            className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#141412] shadow-2xl shadow-black/40 hover:border-white/20 transition-all duration-500 overflow-hidden"
+            className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#141412] shadow-2xl shadow-black/40 hover:border-white/20 transition-colors duration-500 overflow-hidden"
           >
             <SpotlightCard
               className="h-full p-6 sm:p-8 lg:p-10 flex flex-col justify-between"
@@ -141,7 +141,7 @@ export default function Hero() {
           {/* Hero Right Column: Editorial Portrait Card (5 cols on desktop) */}
           <motion.div
             variants={itemVariants}
-            className="lg:col-span-5 group relative rounded-3xl border border-white/10 bg-[#141412] overflow-hidden shadow-2xl shadow-black/50 hover:border-white/25 transition-all duration-500 flex flex-col justify-between"
+            className="lg:col-span-5 group relative rounded-3xl border border-white/10 bg-[#141412] overflow-hidden shadow-2xl shadow-black/50 hover:border-white/25 transition-colors duration-500 flex flex-col justify-between"
           >
             {/* Editorial Top Bar */}
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5 text-[11px] font-medium tracking-[0.22em] text-white/70 bg-[#171715]/90 backdrop-blur-sm uppercase z-10">

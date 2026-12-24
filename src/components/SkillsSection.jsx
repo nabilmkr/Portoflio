@@ -86,7 +86,7 @@ export default function SkillsSection() {
               <motion.div
                 key={group.id}
                 variants={itemVariants}
-                className={`group relative rounded-3xl border border-border-warm bg-white text-ink shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] hover:border-ink/40 transition-all duration-300 overflow-hidden ${
+                className={`group relative rounded-3xl border border-border-warm bg-white text-ink shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] hover:border-ink/40 transition-[box-shadow,border-color] duration-300 overflow-hidden ${
                   isWide ? "md:col-span-2 lg:col-span-2" : "col-span-1"
                 }`}
               >
