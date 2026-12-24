@@ -79,7 +79,7 @@ export default function ProjectsSection() {
     <section className="relative border-t border-border-warm">
       {/* ── Main Section Ground: Pure Warm White Canvas with ClickSpark Interactivity ── */}
       <ClickSpark sparkColor="#e8613a" sparkSize={11} sparkRadius={22} sparkCount={9} duration={400}>
-        <div className={`relative bg-canvas-white text-ink pt-14 sm:pt-20 overflow-clip ${showStack ? "" : "pb-16 sm:pb-20"}`}>
+        <div className={`relative bg-canvas-white text-ink pt-14 sm:pt-24 overflow-clip ${showStack ? "" : "pb-16 sm:pb-20"}`}>
           {/* Subtle Architectural Waves Contour Pattern */}
           <div className="absolute inset-0 pointer-events-none opacity-75" aria-hidden="true">
             <div className="sticky top-0 h-screen">

@@ -179,7 +179,7 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
       if (SHOTS) await p.screenshot({ path: join(SHOTS, `panel-${width}-${id}.png`) });
       await jump(y);
       assert.ok(Math.abs(await top(p, next)) <= 1, `${next} not flush`);
-      assert.equal(await p.locator("header a", { hasText: new RegExp(`^${next}$`, "i") }).evaluate((a) => a.className.includes("font-semibold")), true, `nav not on ${next}`);
+      assert.equal(await p.locator("header a", { hasText: new RegExp(`^${next}$`, "i") }).evaluate((a) => a.getAttribute("aria-current") === "location"), true, `nav not on ${next}`);
     }
     assert.deepEqual(p.errors, []);
   });
@@ -195,6 +195,38 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
   });
   await p.context().close();
 }
+await check("navbar: tone follows section, line fills, menu closes with Escape", async () => {
+  for (const width of [390, 768, 1366]) {
+    const p = await open(width, { height: width === 1366 ? 768 : 844 });
+    const seen = [];
+    for (const id of ["hero", "projects", "skills", "experience", "contact"]) {
+      await p.evaluate((i) => window.scrollTo({ top: document.getElementById(i).getBoundingClientRect().top + scrollY + 4, behavior: "instant" }), id);
+      await p.waitForTimeout(900);
+      seen.push(await p.evaluate(() => getComputedStyle(document.querySelector("header")).backgroundColor));
+      if (SHOTS) await p.screenshot({ path: join(SHOTS, `nav-${width}-${id}.png`) });
+    }
+    const [logoLeft, headingLeft] = await p.evaluate(() => [document.querySelector("header nav a"), document.querySelector("#projects h2")].map((e) => e.getBoundingClientRect().left));
+    if (width < 1280) assert.ok(Math.abs(logoLeft - headingLeft) <= 1, `gutter ${logoLeft} vs ${headingLeft}`);
+    const [dark, light] = ["rgb(13, 13, 12)", "rgb(248, 248, 246)"];
+    assert.deepEqual(seen, [dark, light, light, light, dark], `tone at ${width}`);
+    await p.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await p.waitForTimeout(400);
+    const read = await p.evaluate(() => ["projects", "skills", "experience", "contact"].map((i) => +document.querySelector("header").style.getPropertyValue(`--read-${i}`)));
+    assert.ok(read.every((v) => v > 0.99), `lines at page end ${read}`);
+    if (width < 768) {
+      await p.evaluate(() => window.scrollTo({ top: document.getElementById("skills").getBoundingClientRect().top + scrollY, behavior: "instant" }));
+      await p.getByRole("button", { name: "Open menu" }).click();
+      await p.waitForTimeout(700);
+      if (SHOTS) await p.screenshot({ path: join(SHOTS, `nav-${width}-menu.png`) });
+      await p.keyboard.press("Escape");
+      await p.waitForTimeout(600);
+      assert.equal(await p.locator("header ul:visible").count(), 0, "menu still open");
+      assert.equal(await p.evaluate(() => document.activeElement.getAttribute("aria-label")), "Open menu");
+    }
+    assert.deepEqual(p.errors, []);
+    await p.context().close();
+  }
+});
 await check("no pinning on phones or with reduced motion", async () => {
   for (const [width, reducedMotion] of [[390, "no-preference"], [1440, "reduce"]]) {
     const p = await open(width, { reducedMotion });
