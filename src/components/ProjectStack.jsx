@@ -2,34 +2,46 @@ import { useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
 import ProjectCard from "@/components/ProjectCard";
 
-const GAP = 32; // px between cards before they stack
-const PEEK = 12; // px of each covered card left visible
+const STEP = 0.9; // viewport heights of scroll per project
+const HOLD = 0.2; // share of a step, at each end, where the card rests
 
-function StackCard({ index, position, onReveal, children }) {
-  const depth = useTransform(position, (p) => Math.max(0, p - index));
-  const scale = useTransform(depth, (d) => 1 - d * 0.03);
-  const veil = useTransform(depth, (d) => Math.min(0.5, d * 0.18));
+const settle = (raw) => {
+  const index = Math.floor(raw);
+  const t = Math.min(1, Math.max(0, (raw - index - HOLD) / (1 - 2 * HOLD)));
+  return index + t * t * (3 - 2 * t);
+};
+
+function SlideCard({ index, position, onReveal, children }) {
+  /* 1 = waiting on the right, 0 = on top, -1 = covered. */
+  const offset = useTransform(position, (p) => index - p);
+  /* 50vw + 50% clears the viewport at any width; the extra 4vw covers the shadow. */
+  const x = useTransform(offset, (d) => (d > 0 ? `calc(${d * 54}vw + ${d * 50}%)` : `${Math.max(-1, d) * 6}%`));
+  const scale = useTransform(offset, [-1, 0], [0.92, 1]);
+  const veil = useTransform(offset, [-1, 0], [0.5, 0]);
+  const rotate = useTransform(offset, (d) => (d > 0 && d < 1 ? Math.sin(Math.PI * d) * (index % 2 ? 3 : -3) : 0));
+  /* Tilt around the top corner that would otherwise swing up into the navbar. */
+  const originX = useTransform(offset, (d) => (d > 0 ? (index % 2 ? 0 : 1) : 0.5));
+  const originY = useTransform(offset, (d) => (d > 0 ? 0 : 0.5));
+  const shift = useTransform(offset, [0, 1], ["0%", "-12%"]);
 
   return (
-    <div
+    <motion.div
       data-stack-card
-      className="sticky h-[var(--card-h)]"
-      style={{ top: `calc(var(--card-top) + ${index * PEEK}px)`, marginTop: index ? GAP : 0 }}
+      style={{ x, scale, rotate, originX, originY, "--shift": shift }}
+      className="absolute inset-0 [&_img]:[translate:var(--shift)_0]"
       onFocus={(event) => event.target.matches(":focus-visible") && onReveal(index)}
     >
-      <motion.div style={{ scale }} className="relative h-full origin-top">
-        {children}
-        <motion.div
-          aria-hidden="true"
-          style={{ opacity: veil }}
-          className="pointer-events-none absolute inset-0 z-30 rounded-3xl bg-ink"
-        />
-      </motion.div>
-    </div>
+      {children}
+      <motion.div
+        aria-hidden="true"
+        style={{ opacity: veil }}
+        className="pointer-events-none absolute inset-0 z-30 rounded-3xl bg-ink"
+      />
+    </motion.div>
   );
 }
 
-/* Desktop deck: each card pins and the next one slides over it. */
+/* Desktop deck: the stage pins and vertical scroll slides projects in from the right. */
 export default function ProjectStack({ projects, onOpen, onPrefetch }) {
   const listRef = useRef(null);
   const [current, setCurrent] = useState(0);
@@ -38,22 +50,20 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
 
   const measure = () => {
     const list = listRef.current;
-    const card = list.firstElementChild;
-    const step = card.offsetHeight + GAP - PEEK;
+    const step = window.innerHeight * STEP;
     // Read from the panel's unpinned, unscaled wrapper so this stays linear in scroll.
     const wrapper = list.closest("[data-stack-panel]");
     const panel = wrapper.firstElementChild;
     const box = panel.getBoundingClientRect();
     const offset = (list.getBoundingClientRect().top - box.top) / (box.width / panel.offsetWidth);
     const listTop = wrapper.getBoundingClientRect().top + offset;
-    return { step, raw: (parseFloat(getComputedStyle(card).top) - listTop) / step };
+    return { step, raw: (parseFloat(getComputedStyle(list.firstElementChild).top) - listTop) / step };
   };
 
   /* Which card is on top, as a float: 1.5 = third card halfway over the second. */
-  const position = useTransform(scrollY, () => {
-    if (!listRef.current) return 0;
-    return Math.min(last, Math.max(0, measure().raw));
-  });
+  const position = useTransform(scrollY, () =>
+    listRef.current ? settle(Math.min(last, Math.max(0, measure().raw))) : 0
+  );
   useMotionValueEvent(position, "change", (p) => setCurrent(Math.round(p)));
 
   const goTo = (index, behavior) => {
@@ -65,17 +75,21 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
     <div
       style={{
         "--card-h": "min(38rem, calc(100vh - 10.5rem))",
-        "--card-top": "max(5.25rem, calc((100vh - var(--card-h)) / 2 - 1rem))",
+        "--card-top": "max(5.25rem, calc((100vh - var(--card-h)) / 2 + 1rem))",
       }}
     >
-      <div ref={listRef} className="relative">
-        {projects.map((project, index) => (
-          <StackCard key={project.id} index={index} position={position} onReveal={(i) => goTo(i, "instant")}>
-            <ProjectCard {...project} onOpen={onOpen} onPrefetch={onPrefetch} isFeatured inStack />
-          </StackCard>
-        ))}
-        <div className="absolute inset-y-0 left-full w-7">
-          <div role="group" aria-label="Projects" className="sticky top-1/2 -translate-y-1/2">
+      <div ref={listRef} style={{ height: `calc(var(--card-h) + ${last * STEP * 100}vh)` }}>
+        <div data-stack-stage className="sticky top-[var(--card-top)] h-[var(--card-h)]">
+          {projects.map((project, index) => (
+            <SlideCard key={project.id} index={index} position={position} onReveal={(i) => goTo(i, "instant")}>
+              <ProjectCard {...project} onOpen={onOpen} onPrefetch={onPrefetch} isFeatured inStack />
+            </SlideCard>
+          ))}
+          <div
+            role="group"
+            aria-label="Projects"
+            className="absolute left-full top-1/2 z-40 -translate-y-1/2"
+          >
             {projects.map((project, index) => (
               <button
                 key={project.id}
@@ -95,11 +109,8 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
           </div>
         </div>
       </div>
-      {/* Room for the last card to reach its pin before the section itself pins. */}
-      <div
-        aria-hidden="true"
-        style={{ height: `calc(100vh - var(--card-top) - var(--card-h) - ${last * PEEK}px)` }}
-      />
+      {/* Room for the last card to rest before the section itself pins. */}
+      <div aria-hidden="true" style={{ height: "calc(100vh - var(--card-top) - var(--card-h))" }} />
     </div>
   );
 }

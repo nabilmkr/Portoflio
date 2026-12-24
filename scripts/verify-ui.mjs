@@ -135,11 +135,11 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
   const jump = async (y) => { await p.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y); await p.waitForTimeout(250); };
   await check(`${width}x${height} cards readable on top of the deck`, async () => {
     const start = await p.evaluate(() => {
-      const c = document.querySelector("[data-stack-card]");
-      return c.parentElement.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(c).top);
+      const s = document.querySelector("[data-stack-stage]");
+      return s.parentElement.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(s).top);
     });
     for (let i = 0; i < 5; i++) {
-      const step = await p.evaluate(() => document.querySelector("[data-stack-card]").offsetHeight + 20);
+      const step = await p.evaluate(() => innerHeight * 0.9);
       await jump(Math.round(start + i * step));
       const r = await p.evaluate((n) => {
         const card = document.querySelectorAll("[data-stack-card]")[n];
@@ -152,6 +152,17 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
       }, i);
       assert.ok(r.top >= 66 && r.bottom <= r.vh && r.over <= 1 && r.textEnd <= r.bottom && r.hit && r.current === i, `card ${i} ${JSON.stringify(r)}`);
       if (SHOTS) await p.screenshot({ path: join(SHOTS, `deck-${width}-${i}.png`) });
+      if (i === 4) break;
+      const nextLeft = await p.evaluate((n) => document.querySelectorAll("[data-stack-card]")[n].getBoundingClientRect().left, i + 1);
+      assert.ok(nextLeft >= width, `card ${i + 1} peeks in at rest: left=${nextLeft}`);
+      await jump(Math.round(start + (i + 0.5) * step));
+      const m = await p.evaluate((n) => {
+        const t = new DOMMatrix(getComputedStyle(document.querySelectorAll("[data-stack-card]")[n]).transform);
+        const card = document.querySelectorAll("[data-stack-card]")[n].getBoundingClientRect();
+        return { x: t.e, y: t.f, top: card.top, nav: document.querySelector("header nav").getBoundingClientRect().bottom };
+      }, i + 1);
+      assert.ok(m.x > 200 && Math.abs(m.y) < 1 && m.top >= m.nav, `card ${i + 1} not sliding sideways ${JSON.stringify(m)}`);
+      if (SHOTS) await p.screenshot({ path: join(SHOTS, `slide-${width}-${i}.png`) });
     }
   });
   await check(`${width}x${height} panels pin and get covered`, async () => {
