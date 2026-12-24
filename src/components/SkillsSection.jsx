@@ -2,7 +2,7 @@
 /* White Editorial Canvas (High-Contrast Clean Exhibition) */
 
 import { motion } from "framer-motion";
-import { Code2, Layout, Database, Cpu, Cloud, Wrench, Sparkles, Terminal } from "lucide-react";
+import { Code2, Layout, Database, Cpu, Cloud, Wrench, Terminal } from "lucide-react";
 import SectionWrapper from "@/components/ui/SectionWrapper";
 import { fadeInUp, staggerContainer } from "@/styles/motion";
 import { useMotionVariants } from "@/hooks/useMotionVariants";
@@ -38,7 +38,7 @@ export default function SkillsSection() {
   );
 
   return (
-    <SectionWrapper id="skills" className="bg-canvas-white text-ink relative overflow-hidden py-16 sm:py-24">
+    <SectionWrapper className="bg-canvas-white text-ink relative overflow-hidden py-16 sm:py-24">
       {/* Subtle Architectural Waves Contour Pattern */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-75" aria-hidden="true">
         <Waves
@@ -64,15 +64,6 @@ export default function SkillsSection() {
 
       <div className="relative z-10">
         <motion.div variants={containerVariants} className="mb-12 sm:mb-16">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-mono font-bold uppercase tracking-[0.22em] text-white bg-ink rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
-              <Sparkles size={13} className="text-[#e8613a]" />
-              Capabilities // 02
-            </span>
-            <span className="text-xs uppercase tracking-[0.22em] text-[#73716a] font-mono font-bold hidden sm:inline-block">
-              Production &amp; Applied AI
-            </span>
-          </div>
           <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-ink-heading leading-[1.08] mb-3">
             Tech Stack &amp; Skills
           </h2>

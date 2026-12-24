@@ -21,34 +21,14 @@ export default function Navbar() {
   useEffect(() => {
     const handleScroll = rafThrottle(() => {
       setIsScrolled(window.scrollY > 25);
+      const passed = NAV_LINKS.filter(
+        ({ href }) => document.getElementById(href.slice(1))?.getBoundingClientRect().top <= window.innerHeight / 2
+      );
+      setActiveSection(passed.at(-1)?.href.slice(1) ?? "");
     });
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  /* Scroll-spy: track which section is currently in view */
-  useEffect(() => {
-    const sectionIds = NAV_LINKS.map((link) => link.href.replace("#", ""));
-    const observers = [];
-
-    sectionIds.forEach((id) => {
-      const element = document.getElementById(id);
-      if (!element) return;
-
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            setActiveSection(id);
-          }
-        },
-        { threshold: 0.25, rootMargin: "-80px 0px 0px 0px" }
-      );
-
-      observer.observe(element);
-      observers.push(observer);
-    });
-
-    return () => observers.forEach((obs) => obs.disconnect());
   }, []);
 
   /* Escape key closes mobile menu */

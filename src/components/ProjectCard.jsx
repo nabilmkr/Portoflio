@@ -3,9 +3,8 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ExternalLink, Github, Sparkles, Play } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Github, Play } from "lucide-react";
 import Tag from "@/components/ui/Tag";
-import ShinyText from "@/components/reactbits/ShinyText";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
 import Magnet from "@/components/reactbits/Magnet";
 
@@ -24,9 +23,11 @@ export default function ProjectCard({
   onPrefetch,
   isFeatured = false,
   reduceMotion = false,
+  inStack = false,
 }) {
   const [imgError, setImgError] = useState(false);
   const isInteractive = typeof onOpen === "function";
+  const morph = isInteractive && !reduceMotion && !inStack;
 
   /* Warm the case-study chunk as soon as the user shows intent */
   const handlePrefetch = () => {
@@ -35,9 +36,9 @@ export default function ProjectCard({
 
   return (
     <motion.article
-      layout={isInteractive && !reduceMotion}
-      layoutId={isInteractive && !reduceMotion ? `project-card-${id}` : undefined}
-      className={`group relative rounded-3xl border border-border-warm hover:border-ink/40 bg-white text-ink transition-all duration-400 ease-out overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] ${reduceMotion ? "" : "hover:-translate-y-1.5"} h-full flex ${
+      layout={morph}
+      layoutId={morph ? `project-card-${id}` : undefined}
+      className={`group relative rounded-3xl border border-border-warm hover:border-ink/40 bg-white text-ink transition-all duration-400 ease-out overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] ${reduceMotion || inStack ? "" : "hover:-translate-y-1.5"} h-full flex ${
         isFeatured ? "flex-col lg:flex-row" : "flex-col"
       } focus-within:ring-2 focus-within:ring-ink/70 ${isInteractive ? "cursor-pointer" : ""}`}
       onMouseEnter={handlePrefetch}
@@ -59,8 +60,8 @@ export default function ProjectCard({
         >
           {!imgError ? (
             <motion.img
-              layout={isInteractive && !reduceMotion}
-              layoutId={isInteractive && !reduceMotion ? `project-image-${id}` : undefined}
+              layout={morph}
+              layoutId={morph ? `project-image-${id}` : undefined}
               src={thumbnail}
               alt={`${title} project thumbnail`}
               className={`w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.02] group-focus-within:scale-[1.02] ${isFeatured ? "object-contain" : "object-cover object-top"}`}
@@ -71,16 +72,6 @@ export default function ProjectCard({
             <div className="w-full h-full flex items-center justify-center bg-[#141412] p-6">
               <span className="text-white font-semibold text-lg">
                 {title}
-              </span>
-            </div>
-          )}
-
-          {/* Featured pill badge */}
-          {isFeatured && (
-            <div className="absolute top-4 left-4 z-20">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-ink/90 backdrop-blur-md border border-white/30 rounded-full text-xs font-mono font-bold text-white shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
-                <Sparkles size={13} className="text-white shrink-0" />
-                <ShinyText text="FEATURED // 01" className="text-white font-mono font-bold" />
               </span>
             </div>
           )}
@@ -100,20 +91,14 @@ export default function ProjectCard({
           } gap-6 h-full bg-white`}
         >
           <div>
-            {subtitle && (
-              <p className="text-xs text-[#a03b20] font-mono font-bold uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a]" aria-hidden="true" />
-                {subtitle}
-              </p>
-            )}
-
             <h3
-              className={`font-black text-ink-heading tracking-tight mb-3 ${
+              className={`font-black text-ink-heading tracking-tight mb-1 ${
                 isFeatured ? "text-2xl lg:text-3xl" : "text-xl"
               }`}
             >
               {title}
             </h3>
+            {subtitle && <p className="mb-3 text-sm font-semibold text-[#a03b20]">{subtitle}</p>}
 
             <p className="text-[#42403b] text-sm leading-relaxed mb-4">
               {focusDescription}
@@ -141,23 +126,25 @@ export default function ProjectCard({
               ))}
             </div>
 
-            {isInteractive && (
-              <p className="lg:hidden text-xs text-[#7a7870] font-mono mt-2 flex items-center gap-1">
-                <span>↗</span> Tap card for deep-dive case study
-              </p>
-            )}
           </div>
 
           {/* Action Links */}
-          {(demoUrl || demoMedia?.walkthroughUrl || repoUrl) && (
-            <div className="relative z-20 flex items-center gap-3 pt-4 border-t border-black/[0.08]">
+          {(isInteractive || demoUrl || demoMedia?.walkthroughUrl || repoUrl) && (
+            <div className="pointer-events-none relative z-20 flex flex-wrap items-center gap-2 pt-4 border-t border-black/[0.08] [&_a]:pointer-events-auto">
+              {/* Visual only: clicks fall through to the card's full-size button. */}
+              {isInteractive && (
+                <span aria-hidden="true" className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-ink text-white">
+                  Case study
+                  <ArrowUpRight size={13} strokeWidth={2.5} />
+                </span>
+              )}
               {demoUrl && (
                 <Magnet padding={20} magnetStrength={3.5}>
                   <a
                     href={demoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono uppercase tracking-wider bg-ink text-white hover:bg-black shadow-sm transition-all duration-300"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-black/25 text-ink hover:border-black hover:bg-black/5 transition-all duration-300"
                     aria-label={`View ${title} live demo`}
                   >
                     <ExternalLink size={13} strokeWidth={2.5} />
@@ -171,7 +158,7 @@ export default function ProjectCard({
                     href={demoMedia.walkthroughUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono uppercase tracking-wider bg-ink text-white hover:bg-black shadow-sm transition-all duration-300"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-black/25 text-ink hover:border-black hover:bg-black/5 transition-all duration-300"
                     aria-label={`Watch ${title} walkthrough`}
                   >
                     <Play size={13} strokeWidth={2.5} className="fill-current" />
@@ -185,7 +172,7 @@ export default function ProjectCard({
                     href={repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono uppercase tracking-wider border border-black/25 text-ink hover:border-black hover:bg-black/5 transition-all duration-300"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-black/25 text-ink hover:border-black hover:bg-black/5 transition-all duration-300"
                     aria-label={`View ${title} source code on GitHub`}
                   >
                     <Github size={13} strokeWidth={2.5} />

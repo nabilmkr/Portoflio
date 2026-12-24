@@ -26,7 +26,6 @@ export default function Hero() {
 
   return (
     <section
-      id="hero"
       className="relative min-h-screen flex flex-col justify-center bg-bg-primary text-text-body pt-24 pb-16 lg:pt-28 lg:pb-20 overflow-hidden"
     >
       {/* Interactive Perlin noise waves background */}

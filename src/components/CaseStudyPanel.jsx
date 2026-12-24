@@ -5,6 +5,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { motionConfig, staggerGroup, withReducedMotion } from "@/styles/motion";
 import caseStudies from "@/data/projectCaseStudies";
@@ -53,7 +54,7 @@ export default function CaseStudyPanel({ projectId, demoUrl, demoMedia, open, on
     };
   }, [open, onClose, opener]);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && caseStudy && (
         <motion.div
@@ -151,6 +152,7 @@ export default function CaseStudyPanel({ projectId, demoUrl, demoMedia, open, on
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

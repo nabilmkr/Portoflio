@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { staggerContainer, clipReveal, withReducedMotion } from "@/styles/motion";
 
-export default function SectionWrapper({ id, children, className = "", variant = "stagger" }) {
+export default function SectionWrapper({ children, className = "", variant = "stagger" }) {
   const { ref, hasIntersected } = useIntersectionObserver({ threshold: 0.02, rootMargin: "50px" });
   const shouldReduceMotion = useReducedMotion();
 
@@ -18,9 +18,8 @@ export default function SectionWrapper({ id, children, className = "", variant =
 
   return (
     <section
-      id={id}
       ref={ref}
-      className={`py-16 md:py-24 scroll-mt-20 md:scroll-mt-28 ${className}`}
+      className={`py-16 md:py-24 ${className}`}
     >
       <motion.div
         variants={containerVariants}

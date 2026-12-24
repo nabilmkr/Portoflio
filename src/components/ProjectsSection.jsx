@@ -4,11 +4,13 @@
 import { lazy, Suspense, useCallback, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import ProjectCard from "@/components/ProjectCard";
+import ProjectStack from "@/components/ProjectStack";
+import { useStacked } from "@/hooks/useStacked";
 import ClickSpark from "@/components/reactbits/ClickSpark";
 import Magnet from "@/components/reactbits/Magnet";
 import Waves from "@/components/reactbits/Waves";
 import projects from "@/data/projects";
-import { Sparkles, Layers, Cpu, Globe } from "lucide-react";
+import { Layers, Cpu, Globe } from "lucide-react";
 
 // The case-study modal (panel UI + ~40 kB of narrative data) is only ever
 // needed after a card is opened, so it lives in its own lazily-fetched chunk.
@@ -43,6 +45,7 @@ export default function ProjectsSection() {
   const openerRef = useRef(null);
   const [activeFilter, setActiveFilter] = useState("all");
   const reduceMotion = useReducedMotion();
+  const showStack = useStacked() && activeFilter === "all";
 
   /* Pass project id from card, find full object in projects array */
   const openProject = useCallback((projectId, opener) => {
@@ -73,12 +76,13 @@ export default function ProjectsSection() {
       : projects.filter((p) => p.category === activeFilter);
 
   return (
-    <section id="projects" className="relative scroll-mt-16 sm:scroll-mt-24 border-t border-border-warm">
+    <section className="relative border-t border-border-warm">
       {/* ── Main Section Ground: Pure Warm White Canvas with ClickSpark Interactivity ── */}
       <ClickSpark sparkColor="#e8613a" sparkSize={11} sparkRadius={22} sparkCount={9} duration={400}>
-        <div className="relative bg-canvas-white text-ink pt-14 sm:pt-20 pb-16 sm:pb-20 overflow-hidden">
+        <div className={`relative bg-canvas-white text-ink pt-14 sm:pt-20 overflow-clip ${showStack ? "" : "pb-16 sm:pb-20"}`}>
           {/* Subtle Architectural Waves Contour Pattern */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-75" aria-hidden="true">
+          <div className="absolute inset-0 pointer-events-none opacity-75" aria-hidden="true">
+            <div className="sticky top-0 h-screen">
             <Waves
               lineColor="rgba(17, 17, 16, 0.05)"
               backgroundColor="transparent"
@@ -92,6 +96,7 @@ export default function ProjectsSection() {
               tension={0.007}
               maxCursorMove={120}
             />
+            </div>
           </div>
 
           {/* Subtle Architectural Warm Radial Wash */}
@@ -110,16 +115,6 @@ export default function ProjectsSection() {
             {/* Section Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
               <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-mono font-bold uppercase tracking-[0.22em] text-white bg-ink rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
-                    <Sparkles size={13} className="text-[#e8613a]" />
-                    Editorial Canvas // White
-                  </span>
-                  <span className="text-xs uppercase tracking-[0.22em] text-[#73716a] font-mono font-bold hidden sm:inline-block">
-                    High Contrast Exhibition
-                  </span>
-                </div>
-
                 <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-ink-heading leading-[1.08]">
                   Featured Works
                 </h2>
@@ -138,7 +133,7 @@ export default function ProjectsSection() {
                       <button
                         onClick={() => setActiveFilter(tab.id)}
                         aria-pressed={isActive}
-                        className={`relative flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 ${
+                        className={`relative flex items-center gap-1.5 lg:whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 ${
                           isActive
                             ? "text-white font-bold"
                             : "text-[#5e5c54] hover:text-ink hover:bg-black/[0.04]"
@@ -172,9 +167,13 @@ export default function ProjectsSection() {
             </div>
 
           {/* Asymmetric Bento Magazine Exhibition Grid */}
-          <motion.div layout={!reduceMotion} className="space-y-6 sm:space-y-8">
+          <motion.div layout={!reduceMotion && !showStack} className="space-y-6 sm:space-y-8">
             <AnimatePresence mode={reduceMotion ? undefined : "popLayout"} initial={!reduceMotion}>
-              {activeFilter === "all" ? (
+              {showStack ? (
+                <motion.div key="all-stack" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <ProjectStack projects={projects} onOpen={openProject} onPrefetch={preloadCaseStudy} />
+                </motion.div>
+              ) : activeFilter === "all" ? (
                 /* ── Full Editorial Bento Layout ── */
                 <motion.div
                   key="all-bento"

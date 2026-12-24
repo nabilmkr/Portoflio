@@ -3,7 +3,7 @@
 
 import { useForm, ValidationError } from "@formspree/react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Mail, Phone, Linkedin, Github, Send, CheckCircle, Loader2, MapPin, Sparkles, MessageSquare, AlertCircle } from "lucide-react";
+import { Mail, Phone, Linkedin, Github, Send, CheckCircle, Loader2, MapPin, MessageSquare, AlertCircle } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Waves from "@/components/reactbits/Waves";
 import Footer from "@/components/Footer";
@@ -108,18 +108,9 @@ export default function ContactSection() {
         aria-hidden="true"
       />
 
-      <section id="contact" className="relative scroll-mt-20 md:scroll-mt-28 pt-20 sm:pt-28 pb-10 sm:pb-14 z-10">
+      <section className="relative pt-20 sm:pt-28 pb-10 sm:pb-14 z-10">
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <motion.div ref={sectionRef} variants={sectionVariants} className="mb-10 lg:mb-12">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-accent-primary bg-accent-soft rounded-full border border-accent-primary/20">
-              <Sparkles size={13} className="text-accent-primary" />
-              Get In Touch // 04
-            </span>
-            <span className="text-xs uppercase tracking-[0.2em] text-white/70 hidden sm:inline-block">
-              Collaboration &amp; Inquiries
-            </span>
-          </div>
           <h2 className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-text-heading tracking-[-0.03em] leading-tight mb-4 max-w-3xl">
             Let&apos;s build something resilient.
           </h2>

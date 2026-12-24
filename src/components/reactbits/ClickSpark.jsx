@@ -74,6 +74,10 @@ export default function ClickSpark({
     let animationId;
 
     const draw = (timestamp) => {
+      if (!sparksRef.current.length) {
+        animationId = requestAnimationFrame(draw);
+        return;
+      }
       if (!startTimeRef.current) {
         startTimeRef.current = timestamp;
       }

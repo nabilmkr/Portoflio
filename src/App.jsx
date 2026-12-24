@@ -10,6 +10,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
+import StackPanel from "@/components/ui/StackPanel";
 import { Analytics } from "@vercel/analytics/react";
 import { useThemeColor } from "@/hooks/useThemeColor";
 
@@ -20,7 +21,7 @@ const ContactSection = lazy(() => import("@/components/ContactSection"));
 
 function SectionSkeleton() {
   return (
-    <div className="py-16 md:py-24 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full animate-pulse">
+    <div data-loading className="py-16 md:py-24 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full animate-pulse">
       <div className="h-10 w-48 bg-ink/10 rounded-lg mb-4"></div>
       <div className="h-4 w-96 max-w-full bg-ink/10 rounded mt-2 mb-10"></div>
       <div className="h-64 bg-ink/10 rounded-2xl w-full"></div>
@@ -33,12 +34,13 @@ export default function App() {
   useThemeColor();
 
   useEffect(() => {
-    // Sections are lazy, so a deep link's target may not exist yet on load.
+    // Sections are lazy: positions are only final once every skeleton is gone.
     const id = window.location.hash.slice(1);
     if (!id) return undefined;
     const scrollToTarget = () => {
       const section = document.getElementById(id);
-      if (!section) return false;
+      if (!section) return true;
+      if (document.querySelector("[data-loading]")) return false;
       section.scrollIntoView();
       return true;
     };
@@ -119,28 +121,38 @@ export default function App() {
   return (
     <div className="min-h-screen bg-canvas-white">
       <Navbar />
-      <main>
-        <Hero />
-        <ErrorBoundary>
-          <Suspense fallback={<SectionSkeleton />}>
-            <ProjectsSection />
-          </Suspense>
-        </ErrorBoundary>
-        <ErrorBoundary>
-          <Suspense fallback={<SectionSkeleton />}>
-            <SkillsSection />
-          </Suspense>
-        </ErrorBoundary>
-        <ErrorBoundary>
-          <Suspense fallback={<SectionSkeleton />}>
-            <ExperienceSection />
-          </Suspense>
-        </ErrorBoundary>
-        <ErrorBoundary>
-          <Suspense fallback={<SectionSkeleton />}>
-            <ContactSection />
-          </Suspense>
-        </ErrorBoundary>
+      <main className="bg-bg-primary">
+        <StackPanel id="hero" first className="bg-bg-primary">
+          <Hero />
+        </StackPanel>
+        <StackPanel id="projects" className="bg-canvas-white">
+          <ErrorBoundary>
+            <Suspense fallback={<SectionSkeleton />}>
+              <ProjectsSection />
+            </Suspense>
+          </ErrorBoundary>
+        </StackPanel>
+        <StackPanel id="skills" className="bg-canvas-white">
+          <ErrorBoundary>
+            <Suspense fallback={<SectionSkeleton />}>
+              <SkillsSection />
+            </Suspense>
+          </ErrorBoundary>
+        </StackPanel>
+        <StackPanel id="experience" className="bg-canvas-white">
+          <ErrorBoundary>
+            <Suspense fallback={<SectionSkeleton />}>
+              <ExperienceSection />
+            </Suspense>
+          </ErrorBoundary>
+        </StackPanel>
+        <StackPanel id="contact" last className="bg-bg-primary">
+          <ErrorBoundary>
+            <Suspense fallback={<SectionSkeleton />}>
+              <ContactSection />
+            </Suspense>
+          </ErrorBoundary>
+        </StackPanel>
       </main>
       <Analytics />
     </div>

@@ -34,7 +34,7 @@ const projects = [
     subtitle: "Dicoding Capstone Project",
     category: "ai",
     focusDescription:
-      "AI-powered skill-gap analysis platform for IT fresh graduates. Uses SentenceTransformers (SBERT) for semantic similarity matching between user skills and real-world job posting data, a TensorFlow classification model, and a Groq-based AI career consultation module — delivered end-to-end via Streamlit, backed by FastAPI.",
+      "AI-powered skill-gap analysis platform for IT fresh graduates.",
     highlights: [
       "Led a 4-person capstone team; conceived the core product idea.",
       "Deployed FastAPI/AI backend to Hugging Face Spaces; Streamlit dashboard live at gapsense.streamlit.app.",
@@ -59,7 +59,7 @@ const projects = [
     subtitle: "Academic Project",
     category: "ai",
     focusDescription:
-      "AI-powered personal finance assistant combining Random Forest financial-health classification (Kritis/Sehat/Waspada) with Google Gemini 2.5 Flash advisory narratives. Features synthetic dataset generation pipeline for cold-start and full-stack integration with React Native, Laravel 11, and FastAPI.",
+      "AI-powered personal finance assistant combining Random Forest financial-health classification (Kritis/Sehat/Waspada) with Google Gemini 2.5 Flash advisory narratives.",
     highlights: [
       "Engineered synthetic data generation pipeline to resolve cold-start data scarcity in financial health modeling.",
       "Secured with Google OAuth and Laravel Sanctum in a clean monorepo architecture.",
@@ -118,7 +118,7 @@ const projects = [
     subtitle: "Academic Project",
     category: "web",
     focusDescription:
-      "Full-scale monorepo gaming news portal separating a public frontend (React 18, Vite, Tailwind CSS) from a REST API backend (Laravel 12). Engineered the Laravel backend, Filament CMS, and 50+ REST API endpoints covering news, games, tournaments, categories, banners, and comments. Secured all endpoints with Laravel Sanctum; slug-based routing reduces manual publishing overhead.",
+      "Full-scale monorepo gaming news portal separating a public frontend (React 18, Vite, Tailwind CSS) from a REST API backend (Laravel 12).",
     highlights: [
       "50+ REST API endpoints with Filament CMS admin management.",
       "Lazy loading and on-demand Axios API calls for optimal initial load performance.",
@@ -177,7 +177,7 @@ const projects = [
     subtitle: "Academic Project",
     category: "ai",
     focusDescription:
-      "Touchless smart fan controller on Raspberry Pi 4 using DeepFace (ArcFace) biometric face verification to gate access and MediaPipe hand gesture recognition (1–5 fingers) to adjust fan speed via GPIO/PWM. Orchestrated locally via Finite State Machine (FSM) and FastAPI without cloud dependency.",
+      "Touchless smart fan controller on Raspberry Pi 4 using DeepFace (ArcFace) biometric face verification to gate access and MediaPipe hand gesture recognition (1–5 fingers) to adjust fan speed via GPIO/PWM.",
     highlights: [
       "Real-time edge computer vision inference on Raspberry Pi 4.",
       "FSM architecture orchestrating biometric security and touchless PWM hardware control.",

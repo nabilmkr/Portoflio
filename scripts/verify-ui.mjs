@@ -25,12 +25,13 @@ const check = async (name, fn) => {
   catch (e) { failures.push(name); console.log("FAIL", name, "::", e.message.split("\n").slice(0, 4).join(" ")); }
 };
 
-async function open(width, { hash = "", reducedMotion = "no-preference" } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion });
+async function open(width, { hash = "", reducedMotion = "no-preference", height = 844 } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
   const page = await context.newPage();
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
-  await page.route("**/*", async (route) => {
+  /* Context-wide, so tabs opened by links are blocked from the network too. */
+  await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== ORIGIN || url.pathname.startsWith("/_vercel")) return route.abort();
     const path = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
@@ -39,7 +40,7 @@ async function open(width, { hash = "", reducedMotion = "no-preference" } = {}) 
     } catch { await route.fulfill({ status: 404, body: "" }); }
   });
   await page.goto(`${ORIGIN}/${hash}`);
-  await page.locator("#contact").waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.querySelector("#contact form") && !document.querySelector("[data-loading]"));
   await page.waitForTimeout(1500);
   return page;
 }
@@ -96,17 +97,18 @@ for (const width of [390, 1440]) {
   });
   await check(`${width} card links do not open dialog`, async () => {
     const link = page.locator('#projects article a[target="_blank"]').first();
-    await link.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
-    const popup = page.waitForEvent("popup");
-    await link.click();
-    await (await popup).close();
+    /* In the deck a card is only clickable while on top, so go there the way a user would. */
+    const dot = page.getByRole("button", { name: "Go to Gap Sense" });
+    if (await dot.count()) { await dot.click(); await page.waitForTimeout(1800); }
+    else { await link.scrollIntoViewIfNeeded(); await page.waitForTimeout(500); }
+    const [popup] = await Promise.all([page.waitForEvent("popup", { timeout: 8000 }), link.click({ timeout: 8000 })]);
+    await popup.close();
     assert.equal(await page.getByRole("dialog").count(), 0);
   });
   await check(`${width} no page errors`, async () => assert.deepEqual(page.errors, []));
   await page.context().close();
 
-  for (const id of ["projects", "contact"]) {
+  for (const id of ["projects", "skills", "experience", "contact"]) {
     await check(`${width} deep link #${id}`, async () => {
       const p = await open(width, { hash: `#${id}` });
       try { await near(p, id); } finally { await p.context().close(); }
@@ -125,6 +127,70 @@ await check("reduced motion: no sparks, still background, dialog opens", async (
   await p.getByRole("dialog").waitFor();
   assert.deepEqual(p.errors, []);
   await p.context().close();
+});
+
+/* Scroll stack: every card is fully readable when on top, every panel pins, then gets covered. */
+for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
+  const p = await open(width, { height });
+  const jump = async (y) => { await p.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y); await p.waitForTimeout(250); };
+  await check(`${width}x${height} cards readable on top of the deck`, async () => {
+    const start = await p.evaluate(() => {
+      const c = document.querySelector("[data-stack-card]");
+      return c.parentElement.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(c).top);
+    });
+    for (let i = 0; i < 5; i++) {
+      const step = await p.evaluate(() => document.querySelector("[data-stack-card]").offsetHeight + 20);
+      await jump(Math.round(start + i * step));
+      const r = await p.evaluate((n) => {
+        const card = document.querySelectorAll("[data-stack-card]")[n];
+        const b = card.getBoundingClientRect();
+        const body = card.querySelector("h3").parentElement.parentElement;
+        return { top: b.top, bottom: b.bottom, vh: innerHeight, over: body.scrollHeight - body.clientHeight,
+          textEnd: body.lastElementChild.getBoundingClientRect().bottom,
+          hit: card.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)),
+          current: [...document.querySelectorAll('[aria-label^="Go to"]')].findIndex((d) => d.getAttribute("aria-current") === "true") };
+      }, i);
+      assert.ok(r.top >= 66 && r.bottom <= r.vh && r.over <= 1 && r.textEnd <= r.bottom && r.hit && r.current === i, `card ${i} ${JSON.stringify(r)}`);
+      if (SHOTS) await p.screenshot({ path: join(SHOTS, `deck-${width}-${i}.png`) });
+    }
+  });
+  await check(`${width}x${height} panels pin and get covered`, async () => {
+    for (const [id, next] of [["hero", "projects"], ["projects", "skills"], ["skills", "experience"], ["experience", "contact"]]) {
+      const y = await p.evaluate((n) => document.getElementById(n).getBoundingClientRect().top + scrollY, next);
+      await jump(y - height / 2);
+      const r = await p.evaluate(([a, b]) => {
+        const panel = document.getElementById(a).firstElementChild;
+        return { scale: new DOMMatrix(getComputedStyle(panel).transform).a, nextTop: document.getElementById(b).getBoundingClientRect().top,
+          pinned: Math.abs(panel.getBoundingClientRect().bottom - innerHeight) < innerHeight * 0.05,
+          over: document.getElementById(b).contains(document.elementFromPoint(innerWidth / 2, innerHeight * 0.75)) };
+      }, [id, next]);
+      assert.ok(r.pinned && r.over && r.scale < 0.98 && r.scale > 0.94, `${id} ${JSON.stringify(r)}`);
+      if (SHOTS) await p.screenshot({ path: join(SHOTS, `panel-${width}-${id}.png`) });
+      await jump(y);
+      assert.ok(Math.abs(await top(p, next)) <= 1, `${next} not flush`);
+      assert.equal(await p.locator("header a", { hasText: new RegExp(`^${next}$`, "i") }).evaluate((a) => a.className.includes("font-semibold")), true, `nav not on ${next}`);
+    }
+    assert.deepEqual(p.errors, []);
+  });
+  await check(`${width}x${height} keyboard focus uncovers its card`, async () => {
+    await p.getByRole("button", { name: "Open details for Smart Fan CV Control" }).focus();
+    await p.keyboard.press("Shift+Tab");
+    await p.waitForTimeout(400);
+    const seen = await p.evaluate(() => {
+      const b = document.activeElement.getBoundingClientRect();
+      return document.activeElement.closest("[data-stack-card]")?.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+    });
+    assert.ok(seen, "focused element is covered");
+  });
+  await p.context().close();
+}
+await check("no pinning on phones or with reduced motion", async () => {
+  for (const [width, reducedMotion] of [[390, "no-preference"], [1440, "reduce"]]) {
+    const p = await open(width, { reducedMotion });
+    assert.equal(await p.locator("[data-stack-card]").count(), 0);
+    assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById("hero").firstElementChild).position), "relative");
+    await p.context().close();
+  }
 });
 
 await browser.close();
