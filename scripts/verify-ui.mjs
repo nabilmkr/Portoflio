@@ -307,6 +307,34 @@ await check("experience: all chapters on the page, list stays put and tracks the
     await p.context().close();
   }
 });
+await check("desktop: opt into slides with reduced motion and remember both views", async () => {
+  const p = await open(1525, { height: 786, hash: "#projects", reducedMotion: "reduce" });
+  const slides = p.getByRole("button", { name: "Enable slides" });
+  const cards = p.locator("[data-stack-card]");
+  try {
+    assert.equal(await cards.count(), 0);
+    assert.ok(await slides.isVisible(), "no way to enable slides");
+    await slides.click();
+    await cards.first().waitFor({ timeout: 3000 });
+    assert.equal(await cards.count(), 5);
+    await p.reload();
+    await cards.first().waitFor({ timeout: 3000 });
+    await p.evaluate(() => {
+      const stage = document.querySelector("[data-stack-stage]");
+      scrollBy({ top: stage.parentElement.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top) + innerHeight * 1.35, behavior: "instant" });
+    });
+    await p.waitForFunction(() => document.querySelector('[aria-label="Go to Gap Sense"][aria-current="true"]'), null, { timeout: 3000 });
+    assert.ok((await cards.nth(1).boundingBox()).x < 200);
+    await p.locator('header a[href="#projects"]').click();
+    await p.getByRole("button", { name: "Grid view" }).press("Enter", { timeout: 3000 });
+    await cards.first().waitFor({ state: "detached", timeout: 3000 });
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    await p.reload();
+    await slides.waitFor({ timeout: 3000 });
+    assert.equal(await cards.count(), 0);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.context().close(); }
+});
 await check("no pinning on phones or with reduced motion", async () => {
   for (const [width, reducedMotion] of [[390, "no-preference"], [1440, "reduce"]]) {
     const p = await open(width, { reducedMotion });
