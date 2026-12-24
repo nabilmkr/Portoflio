@@ -14,6 +14,8 @@ export default function StackPanel({ id, className = "", first = false, last = f
   const { scrollYProgress } = useScroll({ target: runwayRef, offset: ["start end", "end end"] });
   const scale = useTransform(scrollYProgress, [0, 1], [1, 0.93]);
   const dim = useTransform(scrollYProgress, [0, 1], [0, 0.6]);
+  /* Hidden until the panel recedes, or it would square off the rounded top corners. */
+  const backdrop = useTransform(scrollYProgress, (p) => (p > 0 ? "visible" : "hidden"));
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -43,8 +45,17 @@ export default function StackPanel({ id, className = "", first = false, last = f
       data-stack-panel
       className={`relative ${stacked ? (first ? "" : "-mt-[100vh]") : "scroll-mt-16"}`}
     >
+      {pinned && (
+        <motion.div
+          data-backdrop
+          aria-hidden="true"
+          style={{ visibility: backdrop }}
+          className={`pointer-events-none absolute inset-0 ${className}`}
+        />
+      )}
       <motion.div
         ref={panelRef}
+        data-panel
         onFocus={revealFocus}
         style={pinned ? { scale, transformOrigin: "50% calc(100% - 50vh)" } : { scale: 1 }}
         className={`isolate overflow-clip ${pinned ? "sticky" : "relative"} ${

@@ -170,6 +170,11 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
           current: [...document.querySelectorAll('[aria-label^="Go to"]')].findIndex((d) => d.getAttribute("aria-current") === "true") };
       }, i);
       assert.ok(r.top >= 66 && r.bottom <= r.vh && r.over <= 1 && r.textEnd <= r.bottom && r.hit && r.current === i, `card ${i} ${JSON.stringify(r)}`);
+      await p.waitForFunction((t) => {
+        const el = document.querySelector("[data-nav-project]");
+        return el?.textContent === t && getComputedStyle(el).opacity === "1" && el.scrollWidth <= el.clientWidth;
+      }, ["QID", "Gap Sense", "Cuanify", "Luxe News", "Smart Fan CV Control"][i], { timeout: 3000 });
+      await p.waitForTimeout(500);
       if (SHOTS) await p.screenshot({ path: join(SHOTS, `deck-${width}-${i}.png`) });
       if (i === 4) break;
       const nextLeft = await p.evaluate((n) => document.querySelectorAll("[data-stack-card]")[n].getBoundingClientRect().left, i + 1);
@@ -191,16 +196,18 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
       const y = await p.evaluate((n) => document.getElementById(n).getBoundingClientRect().top + scrollY, next);
       await jump(y - height / 2);
       const r = await p.evaluate(([a, b]) => {
-        const panel = document.getElementById(a).firstElementChild;
-        return { scale: new DOMMatrix(getComputedStyle(panel).transform).a, nextTop: document.getElementById(b).getBoundingClientRect().top,
+        const panel = document.getElementById(a).querySelector("[data-panel]");
+        const back = getComputedStyle(document.getElementById(a).querySelector("[data-backdrop]"));
+        return { backed: back.visibility === "visible" && back.backgroundColor === getComputedStyle(panel).backgroundColor,
+          scale: new DOMMatrix(getComputedStyle(panel).transform).a, nextTop: document.getElementById(b).getBoundingClientRect().top,
           pinned: Math.abs(panel.getBoundingClientRect().bottom - innerHeight) < innerHeight * 0.05,
           over: document.getElementById(b).contains(document.elementFromPoint(innerWidth / 2, innerHeight * 0.75)) };
       }, [id, next]);
-      assert.ok(r.pinned && r.over && r.scale < 0.98 && r.scale > 0.94, `${id} ${JSON.stringify(r)}`);
+      assert.ok(r.backed && r.pinned && r.over && r.scale < 0.98 && r.scale > 0.94, `${id} ${JSON.stringify(r)}`);
       if (SHOTS) await p.screenshot({ path: join(SHOTS, `panel-${width}-${id}.png`) });
       await jump(y);
       assert.ok(Math.abs(await top(p, next)) <= 1, `${next} not flush`);
-      assert.equal(await p.locator("header a", { hasText: new RegExp(`^${next}$`, "i") }).evaluate((a) => a.getAttribute("aria-current") === "location"), true, `nav not on ${next}`);
+      assert.equal(await p.locator(`header ul a[href="#${next}"]`).evaluate((a) => a.getAttribute("aria-current") === "location"), true, `nav not on ${next}`);
     }
     assert.deepEqual(p.errors, []);
   });
@@ -252,7 +259,7 @@ await check("no pinning on phones or with reduced motion", async () => {
   for (const [width, reducedMotion] of [[390, "no-preference"], [1440, "reduce"]]) {
     const p = await open(width, { reducedMotion });
     assert.equal(await p.locator("[data-stack-card]").count(), 0);
-    assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById("hero").firstElementChild).position), "relative");
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("#hero [data-panel]")).position), "relative");
     await p.context().close();
   }
 });

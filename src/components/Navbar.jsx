@@ -14,9 +14,14 @@ const NAV_LINKS = [
 ];
 const BAR_MIDDLE = 32;
 
-function ChapterLine({ id }) {
+function ChapterLine({ id, isActive }) {
   return (
-    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-[color-mix(in_srgb,currentColor_20%,transparent)]">
+    <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[3px] transition-colors duration-300 ${
+        isActive
+          ? "bg-[color-mix(in_srgb,currentColor_50%,transparent)]"
+          : "bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
+      }`}
+    >
       <span
         className="block h-full origin-left bg-accent-primary"
         style={{ transform: `scaleX(var(--read-${id}, 0))` }}
@@ -29,6 +34,7 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
   const [isDark, setIsDark] = useState(true);
+  const [project, setProject] = useState("");
   const headerRef = useRef(null);
   const toggleRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
@@ -59,6 +65,12 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    const onProject = (e) => setProject(e.detail);
+    window.addEventListener("projectchange", onProject);
+    return () => window.removeEventListener("projectchange", onProject);
+  }, []);
+
+  useEffect(() => {
     if (!isMenuOpen) return undefined;
     const handleKeyDown = (e) => {
       if (e.key !== "Escape") return;
@@ -82,11 +94,11 @@ export default function Navbar() {
 
   return (
     <header ref={headerRef} className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${tone}`}>
-      <nav aria-label="Main navigation" className="relative mx-auto flex h-16 max-w-7xl items-stretch justify-between gap-8 px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Main navigation" className="relative mx-auto flex h-16 md:h-14 max-w-7xl items-stretch justify-between gap-8 px-4 sm:px-6 lg:px-8">
         <a
           href="#"
           onClick={() => setIsMenuOpen(false)}
-          className="flex shrink-0 items-center font-display text-lg font-extrabold tracking-[-0.03em]"
+          className="flex shrink-0 items-center font-display text-lg font-extrabold leading-5 tracking-[-0.03em] md:items-end md:pb-3"
         >
           Nabil Makarim
         </a>
@@ -94,22 +106,43 @@ export default function Navbar() {
         <ul className="hidden w-[min(64%,46rem)] items-stretch gap-2 md:flex">
           {NAV_LINKS.map(({ label, id }) => {
             const isActive = activeSection === id;
+            const detail = isActive && id === "projects" ? project : "";
             return (
               <li
                 key={id}
                 className="min-w-0 basis-0 transition-[flex-grow] duration-500 ease-out"
-                style={{ flexGrow: isActive ? 2.2 : 1 }}
+                style={{ flexGrow: detail ? 2.2 : isActive ? 1.35 : 1 }}
               >
                 <a
                   href={`#${id}`}
                   aria-current={isActive ? "location" : undefined}
                   onClick={(e) => handleNavClick(e, id)}
-                  className={`relative flex h-full items-center text-sm transition-opacity duration-300 hover:opacity-100 ${
-                    isActive ? "font-semibold" : "font-medium opacity-75"
-                  }`}
+                  className="group relative flex h-full items-end gap-2.5 whitespace-nowrap pb-3 text-[15px] leading-5"
                 >
-                  {label}
-                  <ChapterLine id={id} />
+                  <span
+                    className={`transition-opacity duration-300 group-hover:opacity-100 ${
+                      isActive ? "font-bold" : "font-medium opacity-75"
+                    }`}
+                  >
+                    {label}
+                  </span>
+                  <AnimatePresence mode="wait" initial={false}>
+                    {detail && (
+                      <motion.span
+                        key={detail}
+                        data-nav-project
+                        aria-hidden="true"
+                        initial={{ opacity: 0, x: 14 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        transition={{ duration: 0.16, ease: "easeOut" }}
+                        className="min-w-0 truncate font-medium"
+                      >
+                        <span className="opacity-75">{detail}</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <ChapterLine id={id} isActive={isActive} />
                 </a>
               </li>
             );
@@ -130,7 +163,7 @@ export default function Navbar() {
         <div aria-hidden="true" className="absolute inset-x-4 bottom-0 flex gap-1.5 sm:inset-x-6 md:hidden">
           {NAV_LINKS.map(({ id }) => (
             <span key={id} className="relative h-[3px] flex-1">
-              <ChapterLine id={id} />
+              <ChapterLine id={id} isActive={activeSection === id} />
             </span>
           ))}
         </div>

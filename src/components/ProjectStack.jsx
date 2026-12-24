@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
 import ProjectCard from "@/components/ProjectCard";
 
@@ -55,7 +55,7 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
     const step = window.innerHeight * STEP;
     // Read from the panel's unpinned, unscaled wrapper so this stays linear in scroll.
     const wrapper = list.closest("[data-stack-panel]");
-    const panel = wrapper.firstElementChild;
+    const panel = wrapper.querySelector("[data-panel]");
     const box = panel.getBoundingClientRect();
     const offset = (list.getBoundingClientRect().top - box.top) / (box.width / panel.offsetWidth);
     const listTop = wrapper.getBoundingClientRect().top + offset;
@@ -71,6 +71,14 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
   /* The dots would sit on top of an incoming card, so they only show while one rests. */
   const dotsOpacity = useTransform(position, (p) => Math.max(0, 1 - Math.abs(p - Math.round(p)) * 12));
   const dotsEvents = useTransform(dotsOpacity, (o) => (o > 0.5 ? "auto" : "none"));
+
+  /* The navbar shows which project is on top. */
+  const title = projects[current]?.title ?? "";
+  useEffect(() => {
+    const announce = (detail) => window.dispatchEvent(new CustomEvent("projectchange", { detail }));
+    announce(title.match(/\((.+)\)$/)?.[1] ?? title);
+    return () => announce("");
+  }, [title]);
 
   const goTo = (index, behavior) => {
     const { step, raw } = measure();
