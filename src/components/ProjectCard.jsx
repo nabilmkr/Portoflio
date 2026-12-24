@@ -23,23 +23,10 @@ export default function ProjectCard({
   onOpen,
   onPrefetch,
   isFeatured = false,
+  reduceMotion = false,
 }) {
   const [imgError, setImgError] = useState(false);
   const isInteractive = typeof onOpen === "function";
-
-  const handleCardClick = (event) => {
-    if (!isInteractive) return;
-    if (event.target.closest("a, button")) return;
-    onOpen(id);
-  };
-
-  const handleCardKeyDown = (event) => {
-    if (!isInteractive) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onOpen(id);
-    }
-  };
 
   /* Warm the case-study chunk as soon as the user shows intent */
   const handlePrefetch = () => {
@@ -48,20 +35,15 @@ export default function ProjectCard({
 
   return (
     <motion.article
-      layout={isInteractive}
-      layoutId={isInteractive ? `project-card-${id}` : undefined}
-      className={`group relative rounded-3xl border border-border-warm hover:border-ink/40 bg-white text-ink transition-all duration-400 ease-out overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] hover:-translate-y-1.5 h-full flex ${
+      layout={isInteractive && !reduceMotion}
+      layoutId={isInteractive && !reduceMotion ? `project-card-${id}` : undefined}
+      className={`group relative rounded-3xl border border-border-warm hover:border-ink/40 bg-white text-ink transition-all duration-400 ease-out overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] ${reduceMotion ? "" : "hover:-translate-y-1.5"} h-full flex ${
         isFeatured ? "flex-col lg:flex-row" : "flex-col"
       } focus-within:ring-2 focus-within:ring-ink/70 ${isInteractive ? "cursor-pointer" : ""}`}
-      onClick={handleCardClick}
-      onKeyDown={handleCardKeyDown}
       onMouseEnter={handlePrefetch}
-      onFocus={handlePrefetch}
       onTouchStart={handlePrefetch}
-      role={isInteractive ? "button" : undefined}
-      tabIndex={isInteractive ? 0 : undefined}
-      aria-label={isInteractive ? `Open details for ${title}` : undefined}
     >
+      {isInteractive && <button type="button" onClick={(event) => onOpen(id, event.currentTarget)} onFocus={handlePrefetch} className="absolute inset-0 z-10 h-full w-full cursor-pointer rounded-3xl bg-transparent text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink" aria-label={`Open details for ${title}`} />}
       <SpotlightCard
         className={`h-full w-full flex ${isFeatured ? "flex-col lg:flex-row" : "flex-col"}`}
         spotlightColor="rgba(232, 97, 58, 0.05)"
@@ -77,8 +59,8 @@ export default function ProjectCard({
         >
           {!imgError ? (
             <motion.img
-              layout={isInteractive}
-              layoutId={isInteractive ? `project-image-${id}` : undefined}
+              layout={isInteractive && !reduceMotion}
+              layoutId={isInteractive && !reduceMotion ? `project-image-${id}` : undefined}
               src={thumbnail}
               alt={`${title} project thumbnail`}
               className={`w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.02] group-focus-within:scale-[1.02] ${isFeatured ? "object-contain" : "object-cover object-top"}`}
@@ -119,7 +101,7 @@ export default function ProjectCard({
         >
           <div>
             {subtitle && (
-              <p className="text-xs text-[#e8613a] font-mono font-bold uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
+              <p className="text-xs text-[#a03b20] font-mono font-bold uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a]" aria-hidden="true" />
                 {subtitle}
               </p>
@@ -168,7 +150,7 @@ export default function ProjectCard({
 
           {/* Action Links */}
           {(demoUrl || demoMedia?.walkthroughUrl || repoUrl) && (
-            <div className="flex items-center gap-3 pt-4 border-t border-black/[0.08]">
+            <div className="relative z-20 flex items-center gap-3 pt-4 border-t border-black/[0.08]">
               {demoUrl && (
                 <Magnet padding={20} magnetStrength={3.5}>
                   <a

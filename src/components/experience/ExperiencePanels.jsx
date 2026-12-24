@@ -65,7 +65,7 @@ export function PanelShell({ eyebrow, title, description, children }) {
       className="space-y-6"
     >
       <div className="pb-2">
-        <p className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-[#e8613a] mb-2 flex items-center gap-2">
+        <p className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-[#a03b20] mb-2 flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a]" />
           {eyebrow}
         </p>
@@ -96,12 +96,12 @@ export function CardHeader({ icon: Icon, label, period, current = false }) {
         <div className="p-2.5 rounded-2xl bg-canvas-alt text-[#e8613a] shrink-0 border border-border-warm-soft">
           <Icon size={19} strokeWidth={2} />
         </div>
-        <p className="text-xs font-mono font-bold uppercase tracking-[0.16em] text-[#e8613a] truncate">
+        <p className="text-xs font-mono font-bold uppercase tracking-[0.16em] text-[#a03b20] truncate">
           {label}
         </p>
       </div>
       <span className="inline-flex items-center gap-2 shrink-0 text-xs font-mono font-medium text-[#5e5c54] bg-canvas-alt px-3 py-1.5 rounded-full border border-border-warm-soft">
-        {current && <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a] animate-pulse" aria-hidden="true" />}
+        {current && <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a]" aria-hidden="true" />}
         {period}
       </span>
     </div>
@@ -144,12 +144,12 @@ export function WorkPanel() {
                     </h4>
                     {job.current && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ink text-[#e8613a] text-[11px] font-mono font-bold uppercase tracking-wider shadow-sm">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a] animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a]" />
                         Current Role
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-semibold text-[#e8613a] flex items-center gap-2">
+                  <p className="text-sm font-semibold text-[#a03b20] flex items-center gap-2">
                     {job.org}
                     <span className="text-[#5e5c54] font-normal">· Makassar, Indonesia</span>
                   </p>
@@ -236,7 +236,7 @@ export function EducationPanel() {
         <div className="grid md:grid-cols-[0.85fr_1.15fr] gap-8 mt-8">
           <div className="space-y-4">
             <div className="p-6 rounded-2xl bg-canvas-alt border border-border-warm-soft">
-              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#e8613a] mb-2">
+              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#a03b20] mb-2">
                 Current Standing
               </p>
               <p className="text-3xl sm:text-4xl font-black text-ink-heading font-sans tracking-tight">GPA 3.49</p>
@@ -250,7 +250,7 @@ export function EducationPanel() {
             </p>
           </div>
           <div>
-            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#e8613a] mb-4">
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#a03b20] mb-4">
               Selected Core Coursework
             </p>
             <div className="flex flex-wrap gap-2">

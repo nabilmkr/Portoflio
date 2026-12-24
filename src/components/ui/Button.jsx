@@ -7,7 +7,7 @@ import { useReducedMotion } from "framer-motion";
 
 const variants = {
   primary:
-    "bg-accent-primary text-white font-semibold hover:bg-accent-primary/90 transition-colors duration-300",
+    "bg-accent-primary text-[#141412] font-semibold hover:bg-accent-primary/90 transition-colors duration-300",
   secondary:
     "border border-border text-text-heading hover:border-accent-primary hover:bg-accent-soft transition-colors duration-300",
 };

@@ -260,8 +260,8 @@ export default function ContactSection() {
                   Direct Channels
                 </h3>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/70 bg-white/[0.04] px-2.5 py-1 rounded-full border border-white/10">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Online
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  Available for inquiries
                 </span>
               </div>
 

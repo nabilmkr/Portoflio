@@ -19,7 +19,7 @@ export function OverviewSection({ overview }) {
   const cards = [
     { label: "Role", value: overview.role, icon: Layers },
     { label: "Duration", value: overview.duration, icon: Clock },
-    { label: "Team Size", value: overview.teamSize ? `${overview.teamSize} members` : "—", icon: Users },
+    { label: "Team Size", value: overview.teamSize && `${overview.teamSize} members`, icon: Users },
     { label: "Status", value: overview.status, icon: Calendar },
     { label: "Database", value: overview.database, icon: Database },
   ];
@@ -28,7 +28,7 @@ export function OverviewSection({ overview }) {
     <motion.section variants={sectionVariants} className="space-y-4">
       <h3 className="text-xl font-semibold text-text-heading md:text-2xl">Overview</h3>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        {cards.map(({ label, value, icon: Icon }) => (
+        {cards.filter(({ value }) => value).map(({ label, value, icon: Icon }) => (
           <div
             key={label}
             className="rounded-2xl border border-border bg-bg-surface p-4 text-center"
@@ -92,7 +92,7 @@ export function DemoSection({ demoUrl, demoMedia }) {
           href={demoUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-300 hover:bg-accent-primary/90"
+          className="inline-flex items-center gap-2 rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-[#141412] transition-colors duration-300 hover:bg-accent-primary/90"
         >
           <ExternalLink size={16} strokeWidth={2} aria-hidden="true" />
           Open live demo

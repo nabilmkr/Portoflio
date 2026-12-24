@@ -20,7 +20,7 @@ export default function Hero() {
     e.preventDefault();
     const target = document.querySelector(id);
     if (target) {
-      target.scrollIntoView({ behavior: "smooth" });
+      target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     }
   };
 
@@ -112,7 +112,7 @@ export default function Hero() {
                 <a
                   href="#projects"
                   onClick={(e) => scrollToSection(e, "#projects")}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold bg-accent-primary text-white hover:bg-accent-primary/90 transition-all duration-300 shadow-md shadow-accent-primary/20 hover:scale-[1.02] active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold bg-accent-primary text-[#141412] hover:bg-accent-primary/90 transition-all duration-300 shadow-md shadow-accent-primary/20 hover:scale-[1.02] active:scale-[0.98]"
                 >
                   Explore Projects
                   <ArrowUpRight size={16} />
@@ -151,7 +151,7 @@ export default function Hero() {
                 Editorial Portrait / 01
               </span>
               <span className="flex items-center gap-1.5 text-white/70">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent-primary animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-primary" />
                 Makassar, ID
               </span>
             </div>

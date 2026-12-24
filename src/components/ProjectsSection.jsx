@@ -1,8 +1,8 @@
 /* 04_Component_Spec.md §4 — ProjectsSection */
 /* White Editorial Canvas (High-Contrast Clean Exhibition) */
 
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { lazy, Suspense, useCallback, useRef, useState } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import ProjectCard from "@/components/ProjectCard";
 import ClickSpark from "@/components/reactbits/ClickSpark";
 import Magnet from "@/components/reactbits/Magnet";
@@ -40,10 +40,13 @@ const BENTO_SPANS = ["lg:col-span-12", "lg:col-span-6", "lg:col-span-6", "lg:col
 export default function ProjectsSection() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [hasOpenedPanel, setHasOpenedPanel] = useState(false);
+  const openerRef = useRef(null);
   const [activeFilter, setActiveFilter] = useState("all");
+  const reduceMotion = useReducedMotion();
 
   /* Pass project id from card, find full object in projects array */
-  const openProject = useCallback((projectId) => {
+  const openProject = useCallback((projectId, opener) => {
+    openerRef.current = opener;
     const project = projects.find((p) => p.id === projectId);
     if (project) {
       setHasOpenedPanel(true);
@@ -60,23 +63,6 @@ export default function ProjectsSection() {
     setSelectedProject(null);
   }, []);
 
-  useEffect(() => {
-    if (!selectedProject) return undefined;
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        closeProject();
-      }
-    };
-
-    window.addEventListener("keydown", handleEscape);
-    document.body.classList.add("overflow-hidden");
-
-    return () => {
-      window.removeEventListener("keydown", handleEscape);
-      document.body.classList.remove("overflow-hidden");
-    };
-  }, [selectedProject, closeProject]);
 
   if (!projects || projects.length === 0) return null;
 
@@ -151,6 +137,7 @@ export default function ProjectsSection() {
                     <Magnet key={tab.id} padding={20} magnetStrength={3}>
                       <button
                         onClick={() => setActiveFilter(tab.id)}
+                        aria-pressed={isActive}
                         className={`relative flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 ${
                           isActive
                             ? "text-white font-bold"
@@ -159,7 +146,7 @@ export default function ProjectsSection() {
                       >
                         {isActive && (
                           <motion.div
-                            layoutId="activeFilterPill"
+                            layoutId={reduceMotion ? undefined : "activeFilterPill"}
                             className="absolute inset-0 rounded-xl bg-ink shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
                             transition={{ type: "spring", stiffness: 420, damping: 32 }}
                           />
@@ -185,16 +172,16 @@ export default function ProjectsSection() {
             </div>
 
           {/* Asymmetric Bento Magazine Exhibition Grid */}
-          <motion.div layout className="space-y-6 sm:space-y-8">
-            <AnimatePresence mode="popLayout">
+          <motion.div layout={!reduceMotion} className="space-y-6 sm:space-y-8">
+            <AnimatePresence mode={reduceMotion ? undefined : "popLayout"} initial={!reduceMotion}>
               {activeFilter === "all" ? (
                 /* ── Full Editorial Bento Layout ── */
                 <motion.div
                   key="all-bento"
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -16 }}
-                  transition={{ duration: 0.35 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                  animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -16 }}
+                  transition={reduceMotion ? undefined : { duration: 0.35 }}
                   className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch"
                 >
                   {projects.map((project, index) => {
@@ -206,6 +193,7 @@ export default function ProjectsSection() {
                           onOpen={openProject}
                           onPrefetch={preloadCaseStudy}
                           isFeatured={span.includes("col-span-12")}
+                          reduceMotion={reduceMotion}
                         />
                       </div>
                     );
@@ -215,10 +203,10 @@ export default function ProjectsSection() {
                 /* ── Filtered Layout (Clean Grid of matching items) ── */
                 <motion.div
                   key={activeFilter}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -16 }}
-                  transition={{ duration: 0.35 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                  animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -16 }}
+                  transition={reduceMotion ? undefined : { duration: 0.35 }}
                   className={`grid gap-6 sm:gap-8 ${
                     filteredProjects.length === 1
                       ? "grid-cols-1 max-w-4xl mx-auto"
@@ -232,6 +220,7 @@ export default function ProjectsSection() {
                       onOpen={openProject}
                       onPrefetch={preloadCaseStudy}
                       isFeatured={filteredProjects.length === 1}
+                      reduceMotion={reduceMotion}
                     />
                   ))}
                 </motion.div>
@@ -251,6 +240,7 @@ export default function ProjectsSection() {
             demoMedia={selectedProject?.demoMedia}
             open={Boolean(selectedProject)}
             onClose={closeProject}
+            opener={openerRef.current}
           />
         </Suspense>
       )}

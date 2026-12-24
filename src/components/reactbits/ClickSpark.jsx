@@ -1,4 +1,5 @@
 import { useRef, useEffect, useCallback } from "react";
+import { useReducedMotion } from "framer-motion";
 
 export default function ClickSpark({
   sparkColor = "#e8613a",
@@ -14,6 +15,7 @@ export default function ClickSpark({
   const canvasRef = useRef(null);
   const sparksRef = useRef([]);
   const startTimeRef = useRef(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -66,7 +68,7 @@ export default function ClickSpark({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || reduceMotion) return;
     const ctx = canvas.getContext("2d");
 
     let animationId;
@@ -113,6 +115,7 @@ export default function ClickSpark({
       cancelAnimationFrame(animationId);
     };
   }, [
+    reduceMotion,
     sparkColor,
     sparkSize,
     sparkRadius,
@@ -123,6 +126,7 @@ export default function ClickSpark({
   ]);
 
   const handleClick = (e) => {
+    if (reduceMotion) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -145,10 +149,12 @@ export default function ClickSpark({
       className={`relative w-full h-full ${className}`}
       onClick={handleClick}
     >
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 w-full h-full pointer-events-none z-30 select-none block"
-      />
+      {!reduceMotion && (
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none z-30 select-none block"
+        />
+      )}
       {children}
     </div>
   );

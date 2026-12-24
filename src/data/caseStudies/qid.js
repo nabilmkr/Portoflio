@@ -1,6 +1,10 @@
 export const qid = {
   title: "Quick Information Delivery (QID)",
   tagline: "A parts-delivery system for dispatch planning, live fleet monitoring, and delivery confirmation.",
+  logos: [
+    { name: "Depo Makassar", src: "/images/projects/qid-depo.webp" },
+    { name: "Kalla Transport & Logistics", src: "/images/projects/qid-kalla.webp" },
+  ],
   overview: {
     role: "Software Engineer Intern",
     status: "Internal logistics system",

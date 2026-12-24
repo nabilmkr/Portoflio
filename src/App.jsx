@@ -33,6 +33,24 @@ export default function App() {
   useThemeColor();
 
   useEffect(() => {
+    // Sections are lazy, so a deep link's target may not exist yet on load.
+    const id = window.location.hash.slice(1);
+    if (!id) return undefined;
+    const scrollToTarget = () => {
+      const section = document.getElementById(id);
+      if (!section) return false;
+      section.scrollIntoView();
+      return true;
+    };
+    if (scrollToTarget()) return undefined;
+    const observer = new MutationObserver(() => {
+      if (scrollToTarget()) observer.disconnect();
+    });
+    observer.observe(document.querySelector("main"), { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (shouldReduceMotion) {
       return undefined;
     }

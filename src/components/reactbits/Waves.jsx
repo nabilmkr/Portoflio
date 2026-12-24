@@ -330,6 +330,18 @@ export default function Waves({
     setSize();
     setLines();
 
+    // Reduced motion: draw one still frame, redraw only on resize.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const drawStill = () => {
+        onResize();
+        movePoints(0);
+        drawLines();
+      };
+      drawStill();
+      window.addEventListener("resize", drawStill);
+      return () => window.removeEventListener("resize", drawStill);
+    }
+
     let isVisible = true;
     const observer = new IntersectionObserver(([entry]) => {
       isVisible = entry.isIntersecting;

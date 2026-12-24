@@ -65,13 +65,12 @@ export default function Navbar() {
   const handleNavClick = (e, href) => {
     setIsMenuOpen(false);
     if (href && href.startsWith("#")) {
-      e.preventDefault();
-      setTimeout(() => {
-        const target = document.querySelector(href);
-        if (target) {
-          target.scrollIntoView({ behavior: "smooth" });
-        }
-      }, 50);
+      const target = document.querySelector(href);
+      if (target) {
+        e.preventDefault();
+        history.pushState(null, "", href);
+        target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      }
     }
   };
 
@@ -100,7 +99,7 @@ export default function Navbar() {
           href="#"
           className="flex items-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-text-heading hover:text-accent-primary transition-colors py-1 pl-1"
         >
-          <span className="w-2 h-2 rounded-full bg-accent-primary animate-pulse shadow-[0_0_8px_#e8613a]" />
+          <span className="w-2 h-2 rounded-full bg-accent-primary shadow-[0_0_8px_#e8613a]" />
           <span className="font-mono tracking-tight text-white/90">nabil.makarim</span>
         </a>
 
@@ -140,7 +139,7 @@ export default function Navbar() {
           <a
             href="#contact"
             onClick={(e) => handleNavClick(e, "#contact")}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent-primary text-white hover:bg-accent-primary/90 transition-all shadow-sm shadow-accent-primary/30 hover:scale-[1.03] active:scale-[0.97]"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent-primary text-[#141412] hover:bg-accent-primary/90 transition-all shadow-sm shadow-accent-primary/30 hover:scale-[1.03] active:scale-[0.97]"
           >
             <span>Let's Talk</span>
             <ArrowUpRight size={13} />
@@ -149,7 +148,7 @@ export default function Navbar() {
           {/* Mobile Menu Toggle Button */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="md:hidden p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="md:hidden min-h-11 min-w-11 p-2.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
             aria-label={isMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={isMenuOpen}
           >
@@ -191,7 +190,7 @@ export default function Navbar() {
               <a
                 href="#contact"
                 onClick={(e) => handleNavClick(e, "#contact")}
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl text-sm font-semibold bg-accent-primary text-white shadow-md shadow-accent-primary/20"
+                className="flex items-center justify-center gap-2 w-full min-h-11 py-3 rounded-2xl text-sm font-semibold bg-accent-primary text-[#141412] shadow-md shadow-accent-primary/20"
               >
                 <span>Get in Touch</span>
                 <ArrowUpRight size={15} />

@@ -4,6 +4,7 @@
 /* SPEC-13 §7 — Content hierarchy order */
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { motionConfig, staggerGroup, withReducedMotion } from "@/styles/motion";
 import caseStudies from "@/data/projectCaseStudies";
@@ -23,14 +24,40 @@ import {
 /* Main Panel                                                          */
 /* ------------------------------------------------------------------ */
 
-export default function CaseStudyPanel({ projectId, demoUrl, demoMedia, open, onClose }) {
+export default function CaseStudyPanel({ projectId, demoUrl, demoMedia, open, onClose, opener }) {
   const shouldReduceMotion = useReducedMotion();
   const caseStudy = projectId ? caseStudies[projectId] : null;
+  const dialogRef = useRef(null);
+  const openerRef = useRef(null);
+  const closeButtonRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    openerRef.current = opener || document.activeElement;
+    closeButtonRef.current?.focus();
+    document.body.classList.add("overflow-hidden");
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") { event.stopPropagation(); onClose(); return; }
+      if (event.key !== "Tab") return;
+      const items = [...(dialogRef.current?.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') || [])];
+      if (!items.length) { event.preventDefault(); dialogRef.current?.focus(); return; }
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.classList.remove("overflow-hidden");
+      openerRef.current?.focus?.();
+    };
+  }, [open, onClose, opener]);
 
   return (
     <AnimatePresence>
       {open && caseStudy && (
         <motion.div
+          ref={dialogRef}
           className="fixed inset-0 z-[10000] overflow-y-auto bg-bg-primary/90 px-4 py-8 md:px-10 md:py-12"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -39,6 +66,7 @@ export default function CaseStudyPanel({ projectId, demoUrl, demoMedia, open, on
         >
           <motion.div
             role="dialog"
+            tabIndex={-1}
             aria-modal="true"
             aria-labelledby="case-study-title"
             className="mx-auto min-h-[80vh] max-w-6xl overflow-hidden rounded-[2rem] border border-border bg-bg-primary shadow-[0_30px_150px_rgba(0,0,0,0.65)]"
@@ -62,6 +90,7 @@ export default function CaseStudyPanel({ projectId, demoUrl, demoMedia, open, on
                 </p>
               </div>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={onClose}
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-bg-surface text-text-body transition hover:border-accent-primary hover:text-accent-primary focus-visible:outline-2 focus-visible:outline-accent-primary focus-visible:outline-offset-2"
@@ -78,7 +107,14 @@ export default function CaseStudyPanel({ projectId, demoUrl, demoMedia, open, on
               variants={withReducedMotion(staggerGroup, shouldReduceMotion)}
               className="space-y-12 p-6 md:p-8 lg:p-10"
             >
-              {/* 1. Hero (spec: project summary) — already shown in header */}
+              {caseStudy.logos?.length > 0 && (
+                <div className="flex flex-wrap gap-3">
+                  {caseStudy.logos.map(({ src, name }) => (
+                    <img key={src} src={src} alt={name} width={128} height={56}
+                      className="h-14 w-32 max-w-full rounded-lg bg-white p-2 object-contain" />
+                  ))}
+                </div>
+              )}
 
               {/* 2. Overview — metadata cards per SPEC-12 §13 */}
               <OverviewSection overview={caseStudy.overview} />
