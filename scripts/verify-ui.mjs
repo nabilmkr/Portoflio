@@ -171,7 +171,7 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
       }, i);
       assert.ok(r.top >= 66 && r.bottom <= r.vh && r.over <= 1 && r.textEnd <= r.bottom && r.hit && r.current === i, `card ${i} ${JSON.stringify(r)}`);
       await p.waitForFunction((t) => {
-        const el = document.querySelector("[data-nav-project]");
+        const el = document.querySelector("[data-nav-chapter]");
         return el?.textContent === t && getComputedStyle(el).opacity === "1" && el.scrollWidth <= el.clientWidth;
       }, ["QID", "Gap Sense", "Cuanify", "Luxe News", "Smart Fan CV Control"][i], { timeout: 3000 });
       await p.waitForTimeout(500);
@@ -235,8 +235,8 @@ await check("navbar: tone follows section, line fills, menu closes with Escape",
     }
     const [logoLeft, headingLeft] = await p.evaluate(() => [document.querySelector("header nav a"), document.querySelector("#projects h2")].map((e) => e.getBoundingClientRect().left));
     if (width < 1280) assert.ok(Math.abs(logoLeft - headingLeft) <= 1, `gutter ${logoLeft} vs ${headingLeft}`);
-    const [dark, light] = ["rgb(13, 13, 12)", "rgb(248, 248, 246)"];
-    assert.deepEqual(seen, [dark, light, light, light, dark], `tone at ${width}`);
+    const [clear, dark, light] = ["rgba(0, 0, 0, 0)", "rgba(13, 13, 12, 0.8)", "rgba(248, 248, 246, 0.8)"];
+    assert.deepEqual(seen, [clear, light, light, light, dark], `tone at ${width}`);
     await p.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await p.waitForTimeout(400);
     const read = await p.evaluate(() => ["projects", "skills", "experience", "contact"].map((i) => +document.querySelector("header").style.getPropertyValue(`--read-${i}`)));
@@ -246,11 +246,63 @@ await check("navbar: tone follows section, line fills, menu closes with Escape",
       await p.getByRole("button", { name: "Open menu" }).click();
       await p.waitForTimeout(700);
       if (SHOTS) await p.screenshot({ path: join(SHOTS, `nav-${width}-menu.png`) });
+      assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("header")).backgroundColor), "rgb(248, 248, 246)", "open menu not solid");
       await p.keyboard.press("Escape");
       await p.waitForTimeout(600);
       assert.equal(await p.locator("header ul:visible").count(), 0, "menu still open");
       assert.equal(await p.evaluate(() => document.activeElement.getAttribute("aria-label")), "Open menu");
     }
+    assert.deepEqual(p.errors, []);
+    await p.context().close();
+  }
+});
+await check("experience: all chapters on the page, list stays put and tracks them", async () => {
+  const names = ["Work", "Leadership", "Education", "Certifications"];
+  const list = '[aria-label="Experience chapters"]';
+  for (const [width, height] of [[320, 700], [390, 844], [1024, 768], [1280, 640], [1366, 768], [1920, 1080], [2560, 1300]]) {
+    const p = await open(width, { height });
+    const text = await p.locator("#experience").innerText();
+    for (const t of ["Software Engineer Intern", "Sep 2025 – Sep 2026", "GPA 3.49", "Cloud Foundations"]) assert.ok(text.includes(t), `${width} missing ${t}`);
+    const cut = await p.evaluate(() => [...document.querySelectorAll("#experience h3, #experience h4, #experience p")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    assert.deepEqual(cut, [], `${width} truncated text`);
+    assert.equal(await p.locator(`${list}:visible`).count(), width < 1024 ? 0 : 1);
+    if (width < 1024) {
+      for (const n of names) {
+        await p.evaluate((i) => document.getElementById(i).scrollIntoView({ behavior: "instant" }), `experience-${n.toLowerCase()}`);
+        await p.waitForTimeout(900);
+        if (SHOTS) await p.screenshot({ path: join(SHOTS, `exp-${width}-${n}.png`) });
+      }
+      await p.context().close();
+      continue;
+    }
+    for (const n of names) {
+      await p.locator(`${list} button`, { hasText: n }).click();
+      await p.waitForTimeout(2200);
+      const r = await p.evaluate(([l, id]) => {
+        const b = document.querySelector(`#${id} h3`).getBoundingClientRect();
+        const el = document.querySelector("[data-nav-chapter]");
+        return { current: document.querySelector(`${l} [aria-current]`)?.textContent, nav: el?.textContent, cut: el && el.scrollWidth > el.clientWidth,
+          listTop: Math.round(document.querySelector(l).getBoundingClientRect().top), h3: b.top, vh: innerHeight,
+          seen: document.getElementById(id).contains(document.elementFromPoint(b.left + 20, b.top + b.height / 2)),
+          opacity: getComputedStyle(document.querySelector(`#${id} > div`)).opacity,
+          contactTop: document.getElementById("contact").getBoundingClientRect().top };
+      }, [list, `experience-${n.toLowerCase()}`]);
+      assert.ok(r.current === n && r.nav === n && !r.cut && r.seen && r.opacity === "1" && r.h3 > 64 && r.h3 < r.vh * 0.5 && Math.abs(r.listTop - 112) <= 1 && r.contactTop >= r.vh - 1, `${width} ${n} ${JSON.stringify(r)}`);
+      if (SHOTS) await p.screenshot({ path: join(SHOTS, `exp-${width}-${n}.png`) });
+    }
+    /* Plain scrolling must light up every chapter in order. */
+    const order = await p.evaluate(async (l) => {
+      const box = document.getElementById("experience").getBoundingClientRect();
+      const from = box.top + scrollY, out = [];
+      for (let y = from; y < from + box.height - innerHeight; y += 60) {
+        scrollTo({ top: y, behavior: "instant" });
+        await new Promise((f) => setTimeout(f, 40));
+        const t = document.querySelector(`${l} [aria-current]`).textContent;
+        if (out.at(-1) !== t) out.push(t);
+      }
+      return out;
+    }, list);
+    assert.deepEqual(order, names, `${width} order`);
     assert.deepEqual(p.errors, []);
     await p.context().close();
   }

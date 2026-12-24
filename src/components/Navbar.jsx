@@ -14,16 +14,17 @@ const NAV_LINKS = [
 ];
 const BAR_MIDDLE = 32;
 
+/* Opaque on purpose: the bar is translucent, so the lines carry their own ground. */
 function ChapterLine({ id, isActive }) {
   return (
     <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[3px] transition-colors duration-300 ${
         isActive
-          ? "bg-[color-mix(in_srgb,currentColor_50%,transparent)]"
-          : "bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
+          ? "bg-[color-mix(in_srgb,currentColor_32%,var(--nav-ground))]"
+          : "bg-[color-mix(in_srgb,currentColor_18%,var(--nav-ground))]"
       }`}
     >
       <span
-        className="block h-full origin-left bg-accent-primary"
+        className="block h-full origin-left bg-[var(--nav-fill)]"
         style={{ transform: `scaleX(var(--read-${id}, 0))` }}
       />
     </span>
@@ -34,7 +35,8 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
   const [isDark, setIsDark] = useState(true);
-  const [project, setProject] = useState("");
+  const [isTop, setIsTop] = useState(true);
+  const [chapters, setChapters] = useState({});
   const headerRef = useRef(null);
   const toggleRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
@@ -53,6 +55,7 @@ export default function Navbar() {
         header.style.setProperty(`--read-${id}`, read.toFixed(4));
       });
       setActiveSection(NAV_LINKS.filter((_, i) => tops[i] <= line).at(-1)?.id ?? "");
+      setIsTop(window.scrollY < 8);
       setIsDark(tops[0] > BAR_MIDDLE || tops[3] <= BAR_MIDDLE);
     });
     update();
@@ -65,9 +68,10 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    const onProject = (e) => setProject(e.detail);
-    window.addEventListener("projectchange", onProject);
-    return () => window.removeEventListener("projectchange", onProject);
+    const onChapter = ({ detail: { section, name } }) =>
+      setChapters((prev) => (prev[section] === name ? prev : { ...prev, [section]: name }));
+    window.addEventListener("chapterchange", onChapter);
+    return () => window.removeEventListener("chapterchange", onChapter);
   }, []);
 
   useEffect(() => {
@@ -90,10 +94,16 @@ export default function Navbar() {
     target.scrollIntoView({ behavior: shouldReduceMotion ? "instant" : "smooth" });
   };
 
-  const tone = isDark ? "bg-bg-primary text-text-heading" : "bg-canvas-white text-ink";
+  const solid = isDark ? "bg-bg-primary text-text-heading" : "bg-canvas-white text-ink";
+  const glass = `backdrop-blur-md ${isDark ? "bg-bg-primary/80 text-text-heading" : "bg-canvas-white/80 text-ink"}`;
+  const bar = isMenuOpen ? solid : isTop && isDark ? "bg-transparent text-text-heading" : glass;
 
   return (
-    <header ref={headerRef} className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${tone}`}>
+    <header
+      ref={headerRef}
+      style={{ "--nav-ground": isDark ? "#0d0d0c" : "#f8f8f6", "--nav-fill": isDark ? "#e8613a" : "#b8401c" }}
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${bar}`}
+    >
       <nav aria-label="Main navigation" className="relative mx-auto flex h-16 md:h-14 max-w-7xl items-stretch justify-between gap-8 px-4 sm:px-6 lg:px-8">
         <a
           href="#"
@@ -106,7 +116,7 @@ export default function Navbar() {
         <ul className="hidden w-[min(64%,46rem)] items-stretch gap-2 md:flex">
           {NAV_LINKS.map(({ label, id }) => {
             const isActive = activeSection === id;
-            const detail = isActive && id === "projects" ? project : "";
+            const detail = isActive ? chapters[id] : "";
             return (
               <li
                 key={id}
@@ -130,7 +140,7 @@ export default function Navbar() {
                     {detail && (
                       <motion.span
                         key={detail}
-                        data-nav-project
+                        data-nav-chapter
                         aria-hidden="true"
                         initial={{ opacity: 0, x: 14 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -176,7 +186,7 @@ export default function Navbar() {
             animate={{ height: "auto" }}
             exit={{ height: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className={`absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[color-mix(in_srgb,currentColor_25%,transparent)] shadow-[0_16px_32px_rgba(0,0,0,0.14)] transition-colors duration-300 md:hidden ${tone}`}
+            className={`absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[color-mix(in_srgb,currentColor_25%,transparent)] shadow-[0_16px_32px_rgba(0,0,0,0.14)] transition-colors duration-300 md:hidden ${solid}`}
           >
             <ul className="px-4 pb-8 pt-6 sm:px-6">
               {NAV_LINKS.map(({ label, id }) => (

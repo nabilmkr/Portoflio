@@ -75,7 +75,8 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
   /* The navbar shows which project is on top. */
   const title = projects[current]?.title ?? "";
   useEffect(() => {
-    const announce = (detail) => window.dispatchEvent(new CustomEvent("projectchange", { detail }));
+    const announce = (name) =>
+      window.dispatchEvent(new CustomEvent("chapterchange", { detail: { section: "projects", name } }));
     announce(title.match(/\((.+)\)$/)?.[1] ?? title);
     return () => announce("");
   }, [title]);

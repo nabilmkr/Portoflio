@@ -1,14 +1,14 @@
-/* 04_Component_Spec.md §6 — ExperienceSection */
-/* White Editorial Canvas (High-Contrast Clean Exhibition) */
-/* Tab shell + ARIA tablist; the four panel bodies live in ./experience/ExperiencePanels */
+/* 04_Component_Spec.md §6 — ExperienceSection
+ * Desktop: the chapter list stays put on the left while all four chapters scroll
+ * past on the right. Below lg the chapters simply stack. */
 
-import { useId, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Award, BriefcaseBusiness, GraduationCap, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import SectionWrapper from "@/components/ui/SectionWrapper";
 import Waves from "@/components/reactbits/Waves";
-import { fadeInUp, motionConfig } from "@/styles/motion";
+import { fadeInUp } from "@/styles/motion";
 import { useMotionVariants } from "@/hooks/useMotionVariants";
+import { rafThrottle } from "@/utils/performance";
 import {
   WorkPanel,
   LeadershipPanel,
@@ -16,63 +16,73 @@ import {
   CertificationPanel,
 } from "@/components/experience/ExperiencePanels";
 
-const TABS = [
-  { id: "work", label: "IT Work Experience", icon: BriefcaseBusiness },
-  { id: "leadership", label: "Leadership", icon: Users },
-  { id: "education", label: "Education", icon: GraduationCap },
-  { id: "certifications", label: "Certs & Bootcamp", icon: Award },
+const CHAPTERS = [
+  { id: "experience-work", label: "Work", Panel: WorkPanel },
+  { id: "experience-leadership", label: "Leadership", Panel: LeadershipPanel },
+  { id: "experience-education", label: "Education", Panel: EducationPanel },
+  { id: "experience-certifications", label: "Certifications", Panel: CertificationPanel },
 ];
-
-const PANELS = {
-  work: WorkPanel,
-  leadership: LeadershipPanel,
-  education: EducationPanel,
-  certifications: CertificationPanel,
-};
+const READING_LINE = 0.45; // share of the viewport height a chapter must reach to count as current
+const STICKY_TOP = 112; // px, matches lg:top-28 on the list
 
 export default function ExperienceSection() {
-  const [activeTab, setActiveTab] = useState("work");
-  const tabListId = useId();
+  const [current, setCurrent] = useState(0);
   const shouldReduceMotion = useReducedMotion();
   const [headerVariants] = useMotionVariants(fadeInUp);
-  const activePanelId = `${tabListId}-${activeTab}-panel`;
-  const ActivePanel = PANELS[activeTab] || WorkPanel;
 
-  const handleTabKeyDown = (event, index) => {
-    const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!direction) return;
-    event.preventDefault();
-    const nextIndex = (index + direction + TABS.length) % TABS.length;
-    setActiveTab(TABS[nextIndex].id);
-    document.getElementById(`${tabListId}-${TABS[nextIndex].id}`)?.focus();
+  useEffect(() => {
+    const update = rafThrottle(() => {
+      const line = window.innerHeight * READING_LINE;
+      const passed = CHAPTERS.filter(({ id }) => document.getElementById(id)?.getBoundingClientRect().top <= line);
+      const index = Math.max(0, passed.length - 1);
+      setCurrent(index);
+      /* The navbar names the current chapter, but only where the list itself is shown. */
+      const name = window.innerWidth >= 1024 ? CHAPTERS[index].label : "";
+      window.dispatchEvent(new CustomEvent("chapterchange", { detail: { section: "experience", name } }));
+    });
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  const goTo = (id) => {
+    const chapter = document.getElementById(id);
+    // Measure from the unpinned, unscaled wrapper, and stop before the next section slides over.
+    const wrapper = chapter.closest("[data-stack-panel]");
+    const panel = wrapper.querySelector("[data-panel]");
+    const box = panel.getBoundingClientRect();
+    const offset = (chapter.getBoundingClientRect().top - box.top) / (box.width / panel.offsetWidth);
+    const start = wrapper.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: start + Math.min(offset - STICKY_TOP, panel.offsetHeight - window.innerHeight),
+      behavior: shouldReduceMotion ? "instant" : "smooth",
+    });
   };
 
   return (
-    <SectionWrapper
-      className="bg-canvas-white text-ink relative overflow-hidden py-16 sm:py-24"
-    >
+    <SectionWrapper className="bg-canvas-white text-ink relative overflow-clip py-16 sm:py-24">
       {/* Subtle Architectural Waves Contour Pattern */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-75" aria-hidden="true">
-        <Waves
-          lineColor="rgba(17, 17, 16, 0.05)"
-          backgroundColor="transparent"
-          waveSpeedX={0.012}
-          waveSpeedY={0.005}
-          waveAmpX={32}
-          waveAmpY={18}
-          xGap={24}
-          yGap={48}
-          friction={0.92}
-          tension={0.007}
-          maxCursorMove={120}
-        />
+      <div className="absolute inset-0 pointer-events-none opacity-75" aria-hidden="true">
+        <div className="sticky top-0 h-screen">
+          <Waves
+            lineColor="rgba(17, 17, 16, 0.05)"
+            backgroundColor="transparent"
+            waveSpeedX={0.012}
+            waveSpeedY={0.005}
+            waveAmpX={32}
+            waveAmpY={18}
+            xGap={24}
+            yGap={48}
+            friction={0.92}
+            tension={0.007}
+            maxCursorMove={120}
+          />
+        </div>
       </div>
-
-      {/* Subtle ambient warm radial wash */}
-      <div
-        className="pointer-events-none absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(232,97,58,0.03),transparent_60%)]"
-        aria-hidden="true"
-      />
 
       <div className="relative z-10">
         <motion.div variants={headerVariants} className="mb-12 sm:mb-16">
@@ -84,64 +94,45 @@ export default function ExperienceSection() {
           </p>
         </motion.div>
 
-        {/* Tab bar */}
-        <div
-          role="tablist"
-          aria-label="Experience categories"
-          className="flex w-full overflow-x-auto p-1.5 mb-10 rounded-2xl bg-canvas-alt border border-border-warm-soft gap-1.5 scrollbar-none shadow-sm"
-        >
-          {TABS.map((tab, index) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`${tabListId}-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-controls={`${tabListId}-${tab.id}-panel`}
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => setActiveTab(tab.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`relative inline-flex min-w-max flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold transition-all duration-300 ${
-                  isActive
-                    ? "text-white font-bold"
-                    : "text-[#5e5c54] hover:text-ink hover:bg-black/[0.04]"
+        <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16">
+          <ul aria-label="Experience chapters" className="hidden self-start lg:sticky lg:top-28 lg:block">
+            {CHAPTERS.map(({ id, label }, index) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  aria-current={index === current ? "location" : undefined}
+                  onClick={() => goTo(id)}
+                  className={`group relative block w-full py-3 text-left text-xl tracking-[-0.02em] transition-colors duration-300 hover:text-ink ${
+                    index === current ? "font-bold text-ink" : "font-medium text-[#5e5c54]"
+                  }`}
+                >
+                  {label}
+                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-ink/10">
+                    <span
+                      className={`block h-full origin-left bg-[#b8401c] transition-transform duration-500 ease-out ${
+                        index === current ? "scale-x-100" : "scale-x-0"
+                      }`}
+                    />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className="space-y-20 lg:space-y-24">
+            {CHAPTERS.map(({ id, Panel }, index) => (
+              /* The last chapter is tall enough for its top to reach READING_LINE on any screen. */
+              <div
+                key={id}
+                id={id}
+                className={`transition-opacity duration-500 lg:last:min-h-[calc(60vh-6rem)] ${
+                  index < current ? "lg:opacity-75" : ""
                 }`}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="experience-active-tab"
-                    transition={shouldReduceMotion ? { duration: 0 } : motionConfig.spring.gentle}
-                    className="absolute inset-0 rounded-xl bg-ink shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
-                  />
-                )}
-                <Icon
-                  size={16}
-                  strokeWidth={2}
-                  className={`relative z-10 ${isActive ? "text-[#e8613a]" : "text-[#5e5c54]"}`}
-                />
-                <span className="relative z-10">
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div
-          id={activePanelId}
-          role="tabpanel"
-          aria-labelledby={`${tabListId}-${activeTab}`}
-          tabIndex={0}
-          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8613a]/40 rounded-3xl"
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={activeTab}>
-              <ActivePanel />
-            </motion.div>
-          </AnimatePresence>
+                <Panel />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </SectionWrapper>

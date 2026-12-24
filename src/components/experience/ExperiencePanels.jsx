@@ -1,20 +1,17 @@
-/* 04_Component_Spec.md §6 — Experience tab panels
+/* 04_Component_Spec.md §6 — Experience chapters
  * Shared card primitives + the four panel bodies (Work, Leadership,
- * Education, Certifications). The tab shell lives in ExperienceSection.jsx. */
+ * Education, Certifications). The chapter layout lives in ExperienceSection.jsx. */
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  Award,
   BriefcaseBusiness,
   CalendarDays,
   CheckCircle2,
   Code2,
   GraduationCap,
   MapPin,
-  Sparkles,
   Users,
-  ArrowUpRight,
 } from "lucide-react";
 import Tag from "@/components/ui/Tag";
 import { motionConfig } from "@/styles/motion";
@@ -53,23 +50,19 @@ export function AnimatedCounter({ target, suffix = "" }) {
   );
 }
 
-export function PanelShell({ eyebrow, title, description, children }) {
+export function PanelShell({ title, description, children }) {
   const shouldReduceMotion = useReducedMotion();
 
   return (
     <motion.div
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-      transition={{ duration: motionConfig.duration.normal, ease: motionConfig.ease.entrance }}
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: motionConfig.duration.moderate, ease: motionConfig.ease.entrance }}
       className="space-y-6"
     >
       <div className="pb-2">
-        <p className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-[#a03b20] mb-2 flex items-center gap-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a]" />
-          {eyebrow}
-        </p>
-        <h3 className="text-2xl md:text-3xl lg:text-4xl font-black text-ink-heading tracking-tight mb-2">
+        <h3 className="text-2xl md:text-3xl font-black text-ink-heading tracking-tight mb-2">
           {title}
         </h3>
         <p className="text-sm md:text-base text-ink-body max-w-2xl leading-relaxed">
@@ -89,19 +82,18 @@ export function Card({ children, className = "" }) {
   );
 }
 
-export function CardHeader({ icon: Icon, label, period, current = false }) {
+export function CardHeader({ icon: Icon, label, period }) {
   return (
-    <div className="flex items-start justify-between gap-4 pb-4 border-b border-black/[0.08]">
+    <div className="flex flex-col items-start gap-3 pb-4 border-b border-black/[0.08] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div className="flex items-center gap-3 min-w-0">
         <div className="p-2.5 rounded-2xl bg-canvas-alt text-[#e8613a] shrink-0 border border-border-warm-soft">
           <Icon size={19} strokeWidth={2} />
         </div>
-        <p className="text-xs font-mono font-bold uppercase tracking-[0.16em] text-[#a03b20] truncate">
+        <p className="text-sm font-semibold text-[#a03b20]">
           {label}
         </p>
       </div>
       <span className="inline-flex items-center gap-2 shrink-0 text-xs font-mono font-medium text-[#5e5c54] bg-canvas-alt px-3 py-1.5 rounded-full border border-border-warm-soft">
-        {current && <span className="w-1.5 h-1.5 rounded-full bg-[#e8613a]" aria-hidden="true" />}
         {period}
       </span>
     </div>
@@ -111,7 +103,6 @@ export function CardHeader({ icon: Icon, label, period, current = false }) {
 export function WorkPanel() {
   return (
     <PanelShell
-      eyebrow="Professional Experience"
       title="IT Work & Engineering"
       description="Hands-on engineering centered on production web architecture, digital operations, and shipping LLM-assisted tools."
     >
@@ -149,8 +140,8 @@ export function WorkPanel() {
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-semibold text-[#a03b20] flex items-center gap-2">
-                    {job.org}
+                  <p className="text-sm font-semibold text-[#a03b20]">
+                    {job.org}{" "}
                     <span className="text-[#5e5c54] font-normal">· Makassar, Indonesia</span>
                   </p>
                 </div>
@@ -190,12 +181,11 @@ export function LeadershipPanel() {
 
   return (
     <PanelShell
-      eyebrow="Organizational Leadership"
       title={orgExperience.role}
       description="Program coordination, team leadership, cross-departmental operations, and execution of large-scale technology events."
     >
       <Card className="p-6 sm:p-8 md:p-10">
-        <CardHeader icon={Users} label={orgExperience.org} period={orgExperience.period} current />
+        <CardHeader icon={Users} label={orgExperience.org} period={orgExperience.period} />
         <p className="text-[#42403b] text-sm sm:text-base leading-relaxed mt-6 max-w-3xl">
           {orgExperience.description}
         </p>
@@ -227,9 +217,8 @@ export function LeadershipPanel() {
 export function EducationPanel() {
   return (
     <PanelShell
-      eyebrow="Academic Foundation"
       title={education.degree}
-      description="Rigorous coursework in algorithms, distributed systems, human-computer interaction, and applied artificial intelligence."
+      description="Coursework spans web development, databases, system design, networks, and human-computer interaction."
     >
       <Card className="p-6 sm:p-8 md:p-10">
         <CardHeader icon={GraduationCap} label={education.institution} period={education.period} />
@@ -270,35 +259,22 @@ export function EducationPanel() {
 export function CertificationPanel() {
   return (
     <PanelShell
-      eyebrow="Continuous Learning"
       title="Certifications &amp; Bootcamps"
       description="Specialized programs extending foundational computing into applied AI, data engineering, and cloud deployment."
     >
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-        {certifications.map((cert) => (
-          <Card
-            key={cert.id}
-            className="p-6 sm:p-7 flex flex-col justify-between hover:-translate-y-1.5 hover:border-ink/30 transition-all duration-300"
-          >
-            <div>
-              <CardHeader icon={Award} label={cert.issuer} period={cert.period} />
-              <h4 className="text-lg font-bold text-ink-heading leading-snug mt-6 mb-3">
-                {cert.title}
-              </h4>
-              <p className="text-sm text-[#42403b] leading-relaxed">
-                {cert.description}
+      <Card className="px-6 sm:px-8 md:px-10">
+        <ul className="divide-y divide-black/[0.08]">
+          {certifications.map((cert) => (
+            <li key={cert.id} className="grid gap-x-8 gap-y-2 py-7 md:grid-cols-[1fr_auto]">
+              <h4 className="text-lg font-bold text-ink-heading leading-snug">{cert.title}</h4>
+              <p className="text-sm text-[#5e5c54] md:pt-1 md:text-right">{cert.period}</p>
+              <p className="text-sm text-[#42403b] leading-relaxed max-w-2xl md:col-span-2">
+                <span className="font-semibold text-[#a03b20]">{cert.issuer}.</span> {cert.description}
               </p>
-            </div>
-
-            <div className="mt-6 pt-5 border-t border-black/[0.08] flex items-center justify-between text-xs font-mono font-bold text-[#e8613a]">
-              <span className="flex items-center gap-1.5">
-                <Sparkles size={14} /> Applied Track
-              </span>
-              <ArrowUpRight size={15} />
-            </div>
-          </Card>
-        ))}
-      </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </PanelShell>
   );
 }
