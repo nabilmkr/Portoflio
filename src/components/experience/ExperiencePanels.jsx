@@ -142,7 +142,7 @@ export function WorkPanel() {
                   </div>
                   <p className="text-sm font-semibold text-[#a03b20]">
                     {job.org}{" "}
-                    <span className="text-[#5e5c54] font-normal">· Makassar, Indonesia</span>
+                    <span className="block text-[#5e5c54] font-normal sm:inline"><span aria-hidden="true" className="hidden sm:inline">· </span>Makassar, Indonesia</span>
                   </p>
                 </div>
               </div>
