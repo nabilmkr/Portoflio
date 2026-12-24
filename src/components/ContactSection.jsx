@@ -21,8 +21,8 @@ const DIRECT_INFO = [
   {
     icon: Phone,
     label: "WhatsApp / Phone",
-    value: "+62 877 6220 1957",
-    href: "https://wa.me/6287762201957",
+    value: "+62 851 1131 0547",
+    href: "https://wa.me/6285111310547",
   },
   {
     icon: MapPin,
