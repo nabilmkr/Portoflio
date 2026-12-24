@@ -139,7 +139,26 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
       return s.parentElement.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(s).top);
     });
     for (let i = 0; i < 5; i++) {
-      const step = await p.evaluate(() => innerHeight * 0.9);
+      const step = await p.evaluate(() => {
+        const s = document.querySelector("[data-stack-stage]");
+        return (s.parentElement.offsetHeight - s.offsetHeight) / 4.3; // 4 slides + the last card's hold
+      });
+      const deck = (n) => p.evaluate((k) => {
+        const card = document.querySelectorAll("[data-stack-card]")[k];
+        const copy = card.querySelector("[data-copy]");
+        const stage = document.querySelector("[data-stack-stage]");
+        return { x: new DOMMatrix(getComputedStyle(card).transform).e,
+          pinned: Math.abs(stage.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top)) < 2,
+          copy: [...copy.firstElementChild.children, copy.lastElementChild].map((e) => +getComputedStyle(e).opacity),
+          dots: +getComputedStyle(document.querySelector('[role="group"][aria-label="Projects"]')).opacity };
+      }, n);
+      /* The card must rest, fully readable, across at least 56% of its scroll step. */
+      for (const at of [i - 0.28, i, i + 0.28]) {
+        if (at < 0) continue;
+        await jump(Math.round(start + at * step));
+        const d = await deck(i);
+        assert.ok(Math.abs(d.x) < 1 && d.copy.every((o) => o > 0.99) && d.dots > 0.9 && d.pinned, `card ${i} not resting at ${at}: ${JSON.stringify(d)}`);
+      }
       await jump(Math.round(start + i * step));
       const r = await p.evaluate((n) => {
         const card = document.querySelectorAll("[data-stack-card]")[n];
@@ -163,6 +182,8 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
       }, i + 1);
       assert.ok(m.x > 200 && Math.abs(m.y) < 1 && m.top >= m.nav, `card ${i + 1} not sliding sideways ${JSON.stringify(m)}`);
       if (SHOTS) await p.screenshot({ path: join(SHOTS, `slide-${width}-${i}.png`) });
+      const mid = await deck(i + 1);
+      assert.ok(mid.dots === 0 && mid.copy[0] > mid.copy.at(-1), `no stagger or dots visible mid-slide ${JSON.stringify(mid)}`);
     }
   });
   await check(`${width}x${height} panels pin and get covered`, async () => {

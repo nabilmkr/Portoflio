@@ -72,3 +72,18 @@
     @apply text-xl md:text-2xl font-semibold leading-[1.25];
   }
 }
+
+/* Project deck: the image arrives first, then the copy follows line by line.
+   --enter (0 to 1) is scroll-driven by ProjectStack.jsx. */
+[data-stack-card] [data-copy] > :first-child > *,
+[data-stack-card] [data-copy] > :last-child {
+  --at: 0.42;
+  --in: clamp(0, (var(--enter, 1) - var(--at)) / 0.3, 1);
+  opacity: var(--in);
+  translate: calc((1 - var(--in)) * 5rem) 0;
+}
+[data-stack-card] [data-copy] > :first-child > :nth-child(2) { --at: 0.48; }
+[data-stack-card] [data-copy] > :first-child > :nth-child(3) { --at: 0.54; }
+[data-stack-card] [data-copy] > :first-child > :nth-child(4) { --at: 0.6; }
+[data-stack-card] [data-copy] > :first-child > :nth-child(n + 5) { --at: 0.65; }
+[data-stack-card] [data-copy] > :last-child { --at: 0.7; }

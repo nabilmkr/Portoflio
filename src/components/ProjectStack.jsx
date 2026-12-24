@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
 import ProjectCard from "@/components/ProjectCard";
 
-const STEP = 0.9; // viewport heights of scroll per project
-const HOLD = 0.2; // share of a step, at each end, where the card rests
+const STEP = 1.35; // viewport heights of scroll per project
+const HOLD = 0.3; // share of a step, at each end, where the card rests (60% rest, 40% slide)
 
 const settle = (raw) => {
   const index = Math.floor(raw);
@@ -23,12 +23,14 @@ function SlideCard({ index, position, onReveal, children }) {
   const originX = useTransform(offset, (d) => (d > 0 ? (index % 2 ? 0 : 1) : 0.5));
   const originY = useTransform(offset, (d) => (d > 0 ? 0 : 0.5));
   const shift = useTransform(offset, [0, 1], ["0%", "-12%"]);
+  /* 0 = off screen, 1 = arrived. globals.css staggers the card copy from it. */
+  const enter = useTransform(offset, [0, 1], [1, 0]);
 
   return (
     <motion.div
       data-stack-card
-      style={{ x, scale, rotate, originX, originY, "--shift": shift }}
-      className="absolute inset-0 [&_img]:[translate:var(--shift)_0]"
+      style={{ x, scale, rotate, originX, originY, "--shift": shift, "--enter": enter }}
+      className="absolute inset-0 rounded-3xl ring-2 ring-canvas-white [&_img]:[translate:var(--shift)_0]"
       onFocus={(event) => event.target.matches(":focus-visible") && onReveal(index)}
     >
       {children}
@@ -66,6 +68,10 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
   );
   useMotionValueEvent(position, "change", (p) => setCurrent(Math.round(p)));
 
+  /* The dots would sit on top of an incoming card, so they only show while one rests. */
+  const dotsOpacity = useTransform(position, (p) => Math.max(0, 1 - Math.abs(p - Math.round(p)) * 12));
+  const dotsEvents = useTransform(dotsOpacity, (o) => (o > 0.5 ? "auto" : "none"));
+
   const goTo = (index, behavior) => {
     const { step, raw } = measure();
     if (Math.abs(index - raw) > 0.02) window.scrollBy({ top: (index - raw) * step, behavior });
@@ -78,17 +84,18 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
         "--card-top": "max(5.25rem, calc((100vh - var(--card-h)) / 2 + 1rem))",
       }}
     >
-      <div ref={listRef} style={{ height: `calc(var(--card-h) + ${last * STEP * 100}vh)` }}>
+      <div ref={listRef} style={{ height: `calc(var(--card-h) + ${(last + HOLD) * STEP * 100}vh)` }}>
         <div data-stack-stage className="sticky top-[var(--card-top)] h-[var(--card-h)]">
           {projects.map((project, index) => (
             <SlideCard key={project.id} index={index} position={position} onReveal={(i) => goTo(i, "instant")}>
               <ProjectCard {...project} onOpen={onOpen} onPrefetch={onPrefetch} isFeatured inStack />
             </SlideCard>
           ))}
-          <div
+          <motion.div
             role="group"
             aria-label="Projects"
-            className="absolute left-full top-1/2 z-40 -translate-y-1/2"
+            style={{ opacity: dotsOpacity, pointerEvents: dotsEvents }}
+            className="absolute left-full top-1/2 z-40 -translate-y-1/2 has-[:focus-visible]:!opacity-100"
           >
             {projects.map((project, index) => (
               <button
@@ -106,7 +113,7 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
                 />
               </button>
             ))}
-          </div>
+          </motion.div>
         </div>
       </div>
       {/* Room for the last card to rest before the section itself pins. */}

@@ -86,6 +86,7 @@ export default function ProjectCard({
 
         {/* Content Area on Pure White Ground */}
         <div
+          data-copy
           className={`flex flex-col justify-between ${
             isFeatured ? "w-full lg:w-2/5 p-6 lg:p-8" : "w-full p-6"
           } gap-6 h-full bg-white`}
