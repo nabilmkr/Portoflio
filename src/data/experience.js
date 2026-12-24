@@ -5,9 +5,9 @@ export const orgExperience = {
   id: "himatik-pnup",
   org: "HIMATIK-PNUP",
   role: "Vice Chairperson for Internal Affairs",
-  period: "Sep 2025 – Present",
+  period: "Sep 2025 – Sep 2026",
   description:
-    "Coordinate and supervise four internal departments—Education, Cadre, Secretariat, and Talent—to keep programs aligned, documented, and moving forward.",
+    "Coordinated and supervised four internal departments—Education, Cadre, Secretariat, and Talent—to keep programs aligned, documented, and moving forward.",
   achievements: [
     {
       text: "Orchestrated cross-institutional collaboration with DCC Universitas Dipa for D-VERSE 2026 (GreenTech Era)",
