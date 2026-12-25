@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
 import ProjectCard from "@/components/ProjectCard";
+import { panelOffset } from "@/utils/performance";
 
 const STEP = 1.35; // viewport heights of scroll per project
 const HOLD = 0.3; // share of a step, at each end, where the card rests (60% rest, 40% slide)
@@ -56,9 +57,7 @@ export default function ProjectStack({ projects, onOpen, onPrefetch }) {
     // Read from the panel's unpinned, unscaled wrapper so this stays linear in scroll.
     const wrapper = list.closest("[data-stack-panel]");
     const panel = wrapper.querySelector("[data-panel]");
-    const box = panel.getBoundingClientRect();
-    const offset = (list.getBoundingClientRect().top - box.top) / (box.width / panel.offsetWidth);
-    const listTop = wrapper.getBoundingClientRect().top + offset;
+    const listTop = wrapper.getBoundingClientRect().top + panelOffset(list, panel);
     return { step, raw: (parseFloat(getComputedStyle(list.firstElementChild).top) - listTop) / step };
   };
 

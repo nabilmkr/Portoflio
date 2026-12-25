@@ -21,3 +21,12 @@ export function rafThrottle(func) {
     }
   };
 }
+
+// Screen coordinates change during a 3D entrance; scroll targets need layout coordinates.
+export function panelOffset(element, panel) {
+  let top = 0;
+  for (let node = element; node && node !== panel; node = node.offsetParent) {
+    top += node.offsetTop + (node.offsetParent?.clientTop ?? 0);
+  }
+  return top;
+}

@@ -9,10 +9,19 @@ import { useStacked } from "@/hooks/useStacked";
 export default function StackPanel({ id, className = "", first = false, last = false, children }) {
   const stacked = useStacked();
   const pinned = stacked && !last;
+  const sectionRef = useRef(null);
   const panelRef = useRef(null);
   const runwayRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: runwayRef, offset: ["start end", "end end"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.93]);
+  const { scrollYProgress: entry } = useScroll({ target: sectionRef, offset: ["start end", "start 0.12"] });
+  // Tilt away from the top edge so long sections never cross the perspective plane.
+  const transform = useTransform(() => {
+    const remaining = first ? 0 : 1 - entry.get();
+    const exit = last ? 0 : scrollYProgress.get();
+    if (remaining > 0) return `perspective(1800px) rotateX(${-16 * remaining}deg) scale(${1 - 0.16 * remaining})`;
+    return exit > 0 ? `scale(${1 - exit * 0.07})` : "none";
+  });
+  const origin = useTransform(entry, (p) => p < 1 && !first ? "50% 0%" : "50% calc(100% - 50vh)");
   const dim = useTransform(scrollYProgress, [0, 1], [0, 0.6]);
   /* Hidden until the panel recedes, or it would square off the rounded top corners. */
   const backdrop = useTransform(scrollYProgress, (p) => (p > 0 ? "visible" : "hidden"));
@@ -41,6 +50,7 @@ export default function StackPanel({ id, className = "", first = false, last = f
 
   return (
     <div
+      ref={sectionRef}
       id={id}
       data-stack-panel
       className={`relative ${stacked ? (first ? "" : "-mt-[100vh]") : "scroll-mt-16"}`}
@@ -57,7 +67,7 @@ export default function StackPanel({ id, className = "", first = false, last = f
         ref={panelRef}
         data-panel
         onFocus={revealFocus}
-        style={pinned ? { scale, transformOrigin: "50% calc(100% - 50vh)" } : { scale: 1 }}
+        style={stacked ? { transform, transformOrigin: origin } : { transform: "none" }}
         className={`isolate overflow-clip ${pinned ? "sticky" : "relative"} ${
           stacked ? "min-h-screen" : ""
         } ${stacked && !first ? "rounded-t-[2rem] ring-1 ring-white/20 shadow-[0_-24px_60px_rgba(0,0,0,0.35)]" : ""} ${className}`}

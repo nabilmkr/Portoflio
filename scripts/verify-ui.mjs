@@ -118,7 +118,7 @@ for (const width of [390, 1440]) {
 await check("reduced motion: no sparks, still background, dialog opens", async () => {
   const p = await open(1440, { reducedMotion: "reduce" });
   assert.equal(await p.locator("#projects canvas").count(), 1, "only the Waves canvas should remain");
-  await p.locator("#projects").scrollIntoViewIfNeeded();
+  await p.locator('header a[href="#projects"]').click();
   const frame = () => p.locator("#projects canvas").evaluate((c) => c.toDataURL());
   const before = await frame();
   await p.waitForTimeout(600);
@@ -130,10 +130,14 @@ await check("reduced motion: no sparks, still background, dialog opens", async (
 });
 
 /* Scroll stack: every card is fully readable when on top, every panel pins, then gets covered. */
-for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
-  const p = await open(width, { height });
+for (const [width, height, reducedMotion] of [[1280, 640], [1366, 768], [1920, 1080], [1525, 786, "reduce"]]) {
+  const p = await open(width, { height, reducedMotion });
   const jump = async (y) => { await p.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y); await p.waitForTimeout(250); };
   await check(`${width}x${height} cards readable on top of the deck`, async () => {
+    assert.equal(await p.locator("[data-stack-card]").count(), 5);
+    assert.equal(await p.getByRole("button", { name: /Enable slides|Grid view/ }).count(), 0);
+    // Measure after the section has straightened, not through its entrance perspective.
+    await jump(await top(p, "projects"));
     const start = await p.evaluate(() => {
       const s = document.querySelector("[data-stack-stage]");
       return s.parentElement.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(s).top);
@@ -195,6 +199,10 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
     for (const [id, next] of [["hero", "projects"], ["projects", "skills"], ["skills", "experience"], ["experience", "contact"]]) {
       const y = await p.evaluate((n) => document.getElementById(n).getBoundingClientRect().top + scrollY, next);
       await jump(y - height / 2);
+      const incoming = p.locator(`#${next} [data-panel]`);
+      const angle = () => incoming.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m23);
+      assert.ok(Math.abs(await angle()) > 0.04, `${next} missing container perspective`);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
       const r = await p.evaluate(([a, b]) => {
         const panel = document.getElementById(a).querySelector("[data-panel]");
         const back = getComputedStyle(document.getElementById(a).querySelector("[data-backdrop]"));
@@ -207,6 +215,7 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
       if (SHOTS) await p.screenshot({ path: join(SHOTS, `panel-${width}-${id}.png`) });
       await jump(y);
       assert.ok(Math.abs(await top(p, next)) <= 1, `${next} not flush`);
+      assert.ok(Math.abs(await angle()) < 0.001, `${next} still tilted at rest`);
       assert.equal(await p.locator(`header ul a[href="#${next}"]`).evaluate((a) => a.getAttribute("aria-current") === "location"), true, `nav not on ${next}`);
     }
     assert.deepEqual(p.errors, []);
@@ -223,6 +232,50 @@ for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080]]) {
   });
   await p.context().close();
 }
+await check("desktop navbar refracts the rim and keeps links clear of section titles", async () => {
+  const p = await open(1366, { height: 768, reducedMotion: "reduce" });
+  try {
+    const header = p.locator("header");
+    const box = await header.boundingBox();
+    assert.ok(box.x > 0 && box.y > 0, "desktop bar must float");
+    assert.match(await header.evaluate((el) => getComputedStyle(el, "::before").backdropFilter), /url\(/);
+    for (const id of ["projects", "skills", "experience", "contact"]) {
+      await header.locator(`a[href="#${id}"]`).click();
+      await near(p, id);
+      await p.waitForFunction((key) => getComputedStyle(document.querySelector(`#${key} [data-panel]`)).transform === "none", id, { timeout: 3000 });
+      assert.ok((await p.locator(`#${id} h2`).first().boundingBox()).y >= box.y + box.height, `${id} covered`);
+    }
+    assert.deepEqual(p.errors, []);
+  } finally { await p.context().close(); }
+});
+
+await check("navbar lens bends the rim and leaves the centre still", async () => {
+  const p = await open(1366, { height: 768, reducedMotion: "reduce" });
+  try {
+    await p.addStyleTag({ content: `
+      .chapter-bar::after { display: none !important; }
+      .chapter-bar nav { visibility: hidden !important; }
+      .chapter-bar::before { backdrop-filter: url(#nav-lens) !important; background: none !important; box-shadow: none !important; }` });
+    /* Every pixel stores its own row, so the filtered result reveals how far it moved. */
+    await p.evaluate(() => {
+      const c = Object.assign(document.createElement("canvas"), { width: 1366, height: 100 });
+      c.style.cssText = "position:fixed;left:0;top:0;z-index:49";
+      const ctx = c.getContext("2d");
+      for (let y = 0; y < 100; y++) { ctx.fillStyle = `rgb(0 ${y * 2} 0)`; ctx.fillRect(0, y, 1366, 1); }
+      document.body.append(c);
+    });
+    await p.waitForTimeout(400);
+    const shot = (await p.screenshot({ clip: { x: 0, y: 0, width: 1366, height: 100 } })).toString("base64");
+    const [topRim, centre, bottomRim] = await p.evaluate(async (data) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (s) => s.charCodeAt(0))]));
+      const ctx = new OffscreenCanvas(1366, 100).getContext("2d");
+      ctx.drawImage(image, 0, 0);
+      return [16, 45, 73].map((y) => ctx.getImageData(683, y, 1, 1).data[1] / 2 - y);
+    }, shot);
+    assert.ok(Math.abs(centre) <= 1 && topRim > 4 && bottomRim < -4, `shift ${[topRim, centre, bottomRim]}`);
+  } finally { await p.context().close(); }
+});
+
 await check("navbar: tone follows section, line fills, menu closes with Escape", async () => {
   for (const width of [390, 768, 1366]) {
     const p = await open(width, { height: width === 1366 ? 768 : 844 });
@@ -230,13 +283,14 @@ await check("navbar: tone follows section, line fills, menu closes with Escape",
     for (const id of ["hero", "projects", "skills", "experience", "contact"]) {
       await p.evaluate((i) => window.scrollTo({ top: document.getElementById(i).getBoundingClientRect().top + scrollY + 4, behavior: "instant" }), id);
       await p.waitForTimeout(900);
-      seen.push(await p.evaluate(() => getComputedStyle(document.querySelector("header")).backgroundColor));
+      seen.push(await p.locator("header").evaluate((h) => getComputedStyle(h, innerWidth >= 1200 ? "::before" : null).backgroundColor));
       if (SHOTS) await p.screenshot({ path: join(SHOTS, `nav-${width}-${id}.png`) });
     }
     const [logoLeft, headingLeft] = await p.evaluate(() => [document.querySelector("header nav a"), document.querySelector("#projects h2")].map((e) => e.getBoundingClientRect().left));
     if (width < 1280) assert.ok(Math.abs(logoLeft - headingLeft) <= 1, `gutter ${logoLeft} vs ${headingLeft}`);
     const [clear, dark, light] = ["rgba(0, 0, 0, 0)", "rgba(13, 13, 12, 0.8)", "rgba(248, 248, 246, 0.8)"];
-    assert.deepEqual(seen, [clear, light, light, light, dark], `tone at ${width}`);
+    const rim = "rgba(25, 24, 22, 0.32)", frost = "rgba(252, 251, 248, 0.32)";
+    assert.deepEqual(seen, width >= 1200 ? [rim, frost, frost, frost, rim] : [clear, light, light, light, dark], `tone at ${width}`);
     await p.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await p.waitForTimeout(400);
     const read = await p.evaluate(() => ["projects", "skills", "experience", "contact"].map((i) => +document.querySelector("header").style.getPropertyValue(`--read-${i}`)));
@@ -307,37 +361,19 @@ await check("experience: all chapters on the page, list stays put and tracks the
     await p.context().close();
   }
 });
-await check("desktop: opt into slides with reduced motion and remember both views", async () => {
-  const p = await open(1525, { height: 786, hash: "#projects", reducedMotion: "reduce" });
-  const slides = p.getByRole("button", { name: "Enable slides" });
-  const cards = p.locator("[data-stack-card]");
+await check("resizing during a panel entrance clears perspective on mobile", async () => {
+  const p = await open(1525, { height: 786, reducedMotion: "reduce" });
   try {
-    assert.equal(await cards.count(), 0);
-    assert.ok(await slides.isVisible(), "no way to enable slides");
-    await slides.click();
-    await cards.first().waitFor({ timeout: 3000 });
-    assert.equal(await cards.count(), 5);
-    await p.reload();
-    await cards.first().waitFor({ timeout: 3000 });
-    await p.evaluate(() => {
-      const stage = document.querySelector("[data-stack-stage]");
-      scrollBy({ top: stage.parentElement.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top) + innerHeight * 1.35, behavior: "instant" });
-    });
-    await p.waitForFunction(() => document.querySelector('[aria-label="Go to Gap Sense"][aria-current="true"]'), null, { timeout: 3000 });
-    assert.ok((await cards.nth(1).boundingBox()).x < 200);
-    await p.locator('header a[href="#projects"]').click();
-    await p.getByRole("button", { name: "Grid view" }).press("Enter", { timeout: 3000 });
-    await cards.first().waitFor({ state: "detached", timeout: 3000 });
-    await p.emulateMedia({ reducedMotion: "no-preference" });
-    await p.reload();
-    await slides.waitFor({ timeout: 3000 });
-    assert.equal(await cards.count(), 0);
-    assert.deepEqual(p.errors, []);
+    await p.evaluate(() => scrollBy({ top: document.getElementById("projects").getBoundingClientRect().top - innerHeight / 2, behavior: "instant" }));
+    await p.waitForFunction(() => getComputedStyle(document.querySelector("#projects [data-panel]")).transform.startsWith("matrix3d"), null, { timeout: 3000 });
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.locator("[data-stack-stage]").waitFor({ state: "detached" });
+    assert.ok(await p.locator("[data-panel]").evaluateAll((els) => els.every((el) => getComputedStyle(el).transform === "none")));
   } finally { await p.context().close(); }
 });
-await check("no pinning on phones or with reduced motion", async () => {
-  for (const [width, reducedMotion] of [[390, "no-preference"], [1440, "reduce"]]) {
-    const p = await open(width, { reducedMotion });
+await check("no pinning on narrow or short screens", async () => {
+  for (const [width, height] of [[390, 844], [1279, 786], [1525, 639]]) {
+    const p = await open(width, { height });
     assert.equal(await p.locator("[data-stack-card]").count(), 0);
     assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("#hero [data-panel]")).position), "relative");
     await p.context().close();

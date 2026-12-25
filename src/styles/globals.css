@@ -87,3 +87,56 @@
 [data-stack-card] [data-copy] > :first-child > :nth-child(4) { --at: 0.6; }
 [data-stack-card] [data-copy] > :first-child > :nth-child(n + 5) { --at: 0.65; }
 [data-stack-card] [data-copy] > :last-child { --at: 0.7; }
+
+/* Keep the centre frosted so the moving page only refracts at the rim. */
+@media (min-width: 1200px) {
+  .chapter-bar[data-tone] {
+    --glass: 25 24 22;
+    --shade: #00000047;
+    top: 14px;
+    width: min(100% - 88px, 1280px);
+    margin-inline: auto;
+    border-radius: 22px;
+    background: transparent;
+    backdrop-filter: none;
+    transition: none;
+    box-shadow: 0 9px 25px -8px #0e0b074a, 0 2px 4px #130f091a, 0 0 0 1px #120d0826;
+  }
+  .chapter-bar[data-tone="light"] {
+    --glass: 252 251 248;
+    --shade: #00000029;
+  }
+  .chapter-bar::before, .chapter-bar::after, .chapter-bar nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    pointer-events: none;
+  }
+  .chapter-bar::before {
+    backdrop-filter: url(#nav-lens) saturate(1.52) blur(2.5px);
+    background: linear-gradient(#ffffff24, #ffffff06 14%, transparent 34%, #07060405 86%, #fff2), rgb(var(--glass) / .32);
+    box-shadow: inset 0 1px 1px #fff8, inset 0 -1px 1px #fff7, inset 0 -3px 5px var(--shade),
+      inset 2px 1px 3px #fffb, inset -2px -2px 3px #fff6;
+  }
+  .chapter-bar::after {
+    inset: 2px;
+    border-radius: 20px;
+    backdrop-filter: blur(12px) saturate(1.32);
+    background: rgb(var(--glass) / .54);
+    mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent),
+      linear-gradient(to right, transparent, #000 19px, #000 calc(100% - 19px), transparent);
+    mask-composite: intersect;
+  }
+  .chapter-bar nav { z-index: 1; height: 62px; padding-inline: 30px; }
+  .chapter-bar nav::before {
+    padding: 2px;
+    background: linear-gradient(159deg, #fffee0ed, #fff8 5%, #ffffff08 19%, #24190c22 29%, #fff8 50%, #fff1 62%, #1c100428 80%, #ffffffee 97%);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  .chapter-bar nav a { padding-bottom: 23px; }
+  .chapter-bar nav a:focus-visible { outline-color: currentColor; outline-offset: -4px; }
+  .chapter-bar nav a:not(:hover) .opacity-75 { opacity: .91; }
+  .chapter-bar .chapter-line { bottom: 12px; height: 2px; border-radius: 4px; overflow: hidden; }
+}

@@ -8,7 +8,7 @@ import SectionWrapper from "@/components/ui/SectionWrapper";
 import Waves from "@/components/reactbits/Waves";
 import { fadeInUp } from "@/styles/motion";
 import { useMotionVariants } from "@/hooks/useMotionVariants";
-import { rafThrottle } from "@/utils/performance";
+import { panelOffset, rafThrottle } from "@/utils/performance";
 import {
   WorkPanel,
   LeadershipPanel,
@@ -54,8 +54,7 @@ export default function ExperienceSection() {
     // Measure from the unpinned, unscaled wrapper, and stop before the next section slides over.
     const wrapper = chapter.closest("[data-stack-panel]");
     const panel = wrapper.querySelector("[data-panel]");
-    const box = panel.getBoundingClientRect();
-    const offset = (chapter.getBoundingClientRect().top - box.top) / (box.width / panel.offsetWidth);
+    const offset = panelOffset(chapter, panel);
     const start = wrapper.getBoundingClientRect().top + window.scrollY;
     window.scrollTo({
       top: start + Math.min(offset - STICKY_TOP, panel.offsetHeight - window.innerHeight),

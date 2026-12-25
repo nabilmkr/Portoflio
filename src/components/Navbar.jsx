@@ -1,10 +1,11 @@
 /* 04_Component_Spec.md §1 — Navbar
- * Edge-to-edge bar whose links double as a chapter timeline: the current section
+ * Links double as a chapter timeline: the current section
  * widens and its line fills with real scroll progress. */
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { rafThrottle } from "@/utils/performance";
+import navLens from "@/styles/nav-lens.png";
 
 const NAV_LINKS = [
   { label: "Projects", id: "projects" },
@@ -12,12 +13,12 @@ const NAV_LINKS = [
   { label: "Experience", id: "experience" },
   { label: "Contact", id: "contact" },
 ];
-const BAR_MIDDLE = 32;
+
 
 /* Opaque on purpose: the bar is translucent, so the lines carry their own ground. */
 function ChapterLine({ id, isActive }) {
   return (
-    <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[3px] transition-colors duration-300 ${
+    <span aria-hidden="true" className={`chapter-line absolute inset-x-0 bottom-0 h-[3px] transition-colors duration-300 ${
         isActive
           ? "bg-[color-mix(in_srgb,currentColor_32%,var(--nav-ground))]"
           : "bg-[color-mix(in_srgb,currentColor_18%,var(--nav-ground))]"
@@ -56,7 +57,8 @@ export default function Navbar() {
       });
       setActiveSection(NAV_LINKS.filter((_, i) => tops[i] <= line).at(-1)?.id ?? "");
       setIsTop(window.scrollY < 8);
-      setIsDark(tops[0] > BAR_MIDDLE || tops[3] <= BAR_MIDDLE);
+      const middle = header.offsetTop + header.offsetHeight / 2;
+      setIsDark(tops[0] > middle || tops[3] <= middle);
     });
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -102,8 +104,17 @@ export default function Navbar() {
     <header
       ref={headerRef}
       style={{ "--nav-ground": isDark ? "#0d0d0c" : "#f8f8f6", "--nav-fill": isDark ? "#e8613a" : "#b8401c" }}
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${bar}`}
+      data-tone={isDark ? "dark" : "light"}
+      className={`chapter-bar fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${bar}`}
     >
+      {/* A static displacement map bends the backdrop, never the text. No size on feImage:
+          percentages resolve against this 0x0 svg and shift the whole backdrop. */}
+      <svg aria-hidden="true" width="0" height="0" className="absolute pointer-events-none">
+        <filter id="nav-lens" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feImage href={navLens} preserveAspectRatio="none" result="rim" />
+          <feDisplacementMap in="SourceGraphic" in2="rim" scale="34" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <nav aria-label="Main navigation" className="relative mx-auto flex h-16 md:h-14 max-w-7xl items-stretch justify-between gap-8 px-4 sm:px-6 lg:px-8">
         <a
           href="#"

@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import ProjectCard from "@/components/ProjectCard";
 import ProjectStack from "@/components/ProjectStack";
-import { useDeckSize, useStacked } from "@/hooks/useStacked";
+import { useStacked } from "@/hooks/useStacked";
 import ClickSpark from "@/components/reactbits/ClickSpark";
 import Magnet from "@/components/reactbits/Magnet";
 import Waves from "@/components/reactbits/Waves";
@@ -45,19 +45,7 @@ export default function ProjectsSection() {
   const openerRef = useRef(null);
   const [activeFilter, setActiveFilter] = useState("all");
   const reduceMotion = useReducedMotion();
-  const canSlide = useDeckSize() && activeFilter === "all";
-  const defaultSlides = useStacked();
-  const [view, setView] = useState(() => {
-    try { return localStorage.getItem("project-view"); }
-    catch { return null; }
-  });
-  const showStack = canSlide && (view === "slides" || (view !== "grid" && defaultSlides));
-  const switchView = () => {
-    const next = showStack ? "grid" : "slides";
-    setView(next);
-    try { localStorage.setItem("project-view", next); }
-    catch { /* Storage blocked: keep the selection for this page. */ }
-  };
+  const showStack = useStacked() && activeFilter === "all";
 
   /* Pass project id from card, find full object in projects array */
   const openProject = useCallback((projectId, opener) => {
@@ -127,20 +115,9 @@ export default function ProjectsSection() {
             {/* Section Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
               <div>
-                <div className="flex items-center gap-6">
-                  <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-ink-heading leading-[1.08]">
-                    Featured Works
-                  </h2>
-                  {canSlide && (
-                    <button
-                      type="button"
-                      onClick={switchView}
-                      className="min-h-11 cursor-pointer whitespace-nowrap text-sm font-semibold text-[#a03b20] underline underline-offset-4 hover:text-ink active:underline-offset-2 focus-visible:outline-ink"
-                    >
-                      {showStack ? "Grid view" : "Enable slides"}
-                    </button>
-                  )}
-                </div>
+                <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-ink-heading leading-[1.08]">
+                  Featured Works
+                </h2>
                 <p className="text-sm sm:text-base lg:text-lg text-ink-body font-normal leading-relaxed max-w-2xl mt-3">
                   Case studies covering the problem, implementation decisions, and what each project delivered.
                 </p>
