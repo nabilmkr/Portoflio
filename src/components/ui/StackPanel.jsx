@@ -72,6 +72,14 @@ export default function StackPanel({ id, className = "", first = false, last = f
           stacked ? "min-h-screen" : ""
         } ${stacked && !first ? "rounded-t-[2rem] ring-1 ring-white/20 shadow-[0_-24px_60px_rgba(0,0,0,0.35)]" : ""} ${className}`}
       >
+        {/* The navbar floats 14px down from 1200px up; without this, text shows in the gap above it.
+            It lives in the panel so it dims and scales along, and extends up to cover the scaling.
+            Light sections only: on the dark ones it would visibly cut the contour lines. */}
+        {!first && !last && (
+          <div aria-hidden="true" className="pointer-events-none sticky top-0 z-40 hidden h-0 bg-inherit min-[1200px]:block">
+            <div className="absolute inset-x-0 -top-24 h-[calc(6rem+14px)] bg-inherit" />
+          </div>
+        )}
         {children}
         {pinned && (
           <motion.div

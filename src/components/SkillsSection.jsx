@@ -1,154 +1,116 @@
-/* 04_Component_Spec.md §5 — SkillsSection */
-/* White Editorial Canvas (High-Contrast Clean Exhibition) */
+/* 04_Component_Spec.md §5 — SkillsSection
+ * Desktop: normal scrolling, and the category at the reading line lights up while its
+ * tools slide into place. Below lg everything is a plain list at full contrast. */
 
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Code2, Layout, Database, Cpu, Cloud, Wrench, Terminal } from "lucide-react";
 import SectionWrapper from "@/components/ui/SectionWrapper";
-import { fadeInUp, staggerContainer } from "@/styles/motion";
-import { useMotionVariants } from "@/hooks/useMotionVariants";
-import Tag from "@/components/ui/Tag";
-import skills from "@/data/skills";
-import SpotlightCard from "@/components/reactbits/SpotlightCard";
-import ShinyText from "@/components/reactbits/ShinyText";
 import Waves from "@/components/reactbits/Waves";
+import { fadeInUp } from "@/styles/motion";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
+import { rafThrottle } from "@/utils/performance";
+import skills from "@/data/skills";
 
-const CATEGORY_ICONS = {
-  "Languages": Code2,
-  "Frontend": Layout,
-  "Backend & Database": Database,
-  "AI & Machine Learning": Cpu,
-  "Cloud & DevOps": Cloud,
-  "Tools & Workflow": Wrench,
-};
-
-const CATEGORY_SUBTITLES = {
-  "Languages": "Core syntax & scripting",
-  "Frontend": "Modern responsive interfaces",
-  "Backend & Database": "APIs, auth & data modeling",
-  "AI & Machine Learning": "Applied CV, NLP & embeddings",
-  "Cloud & DevOps": "Deployment & automated CI/CD",
-  "Tools & Workflow": "Productivity & team tooling",
-};
+const LINE = [0.42, 0.72]; // reading line at the section's start and end, as a share of the viewport
 
 export default function SkillsSection() {
-  const [containerVariants, itemVariants, staggerVariants] = useMotionVariants(
-    fadeInUp,
-    fadeInUp,
-    staggerContainer
-  );
+  const listRef = useRef(null);
+  const [headerVariants] = useMotionVariants(fadeInUp);
+
+  useEffect(() => {
+    const update = rafThrottle(() => {
+      const list = listRef.current;
+      if (!list) return;
+      const rows = [...list.children];
+      const desktop = window.innerWidth >= 1024;
+      const view = window.innerHeight;
+      const wrapper = list.closest("[data-stack-panel]");
+      const length = Math.max(1, wrapper.querySelector("[data-panel]").offsetHeight - view);
+      const progress = Math.min(1, Math.max(0, -wrapper.getBoundingClientRect().top / length));
+      /* The line drifts down so the first and last rows both get their turn. */
+      const line = view * (LINE[0] + (LINE[1] - LINE[0]) * progress);
+      const distances = rows.map((row) => {
+        const { top, height } = row.getBoundingClientRect();
+        return Math.abs(top + height / 2 - line) / (height / 2);
+      });
+      const current = distances.indexOf(Math.min(...distances));
+      rows.forEach((row, i) => {
+        /* Fully lit through the middle of a row, crossfading with its neighbour at the edge. */
+        const t = Math.min(1, Math.max(0, (1.35 - distances[i]) / 0.7));
+        if (desktop) row.style.setProperty("--focus", (t * t * (3 - 2 * t)).toFixed(3));
+        else row.style.removeProperty("--focus");
+        row.toggleAttribute("data-current", desktop && i === current);
+      });
+      window.dispatchEvent(
+        new CustomEvent("chapterchange", { detail: { section: "skills", name: desktop ? skills[current].short : "" } })
+      );
+    });
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   return (
-    <SectionWrapper className="bg-canvas-white text-ink relative overflow-hidden py-16 sm:py-24">
-      {/* Subtle Architectural Waves Contour Pattern */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-75" aria-hidden="true">
-        <Waves
-          lineColor="rgba(17, 17, 16, 0.05)"
-          backgroundColor="transparent"
-          waveSpeedX={0.012}
-          waveSpeedY={0.005}
-          waveAmpX={32}
-          waveAmpY={18}
-          xGap={24}
-          yGap={48}
-          friction={0.92}
-          tension={0.007}
-          maxCursorMove={120}
-        />
+    <SectionWrapper className="bg-canvas-white text-ink relative overflow-clip py-16 sm:py-24">
+      <div className="absolute inset-0 pointer-events-none opacity-75" aria-hidden="true">
+        <div className="sticky top-0 h-screen">
+          <Waves
+            lineColor="rgba(17, 17, 16, 0.05)"
+            backgroundColor="transparent"
+            waveSpeedX={0.012}
+            waveSpeedY={0.005}
+            waveAmpX={32}
+            waveAmpY={18}
+            xGap={24}
+            yGap={48}
+            friction={0.92}
+            tension={0.007}
+            maxCursorMove={120}
+          />
+        </div>
       </div>
 
-      {/* Subtle Ambient Radial Wash */}
-      <div
-        className="pointer-events-none absolute top-1/2 left-0 w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(232,97,58,0.03),transparent_60%)]"
-        aria-hidden="true"
-      />
-
       <div className="relative z-10">
-        <motion.div variants={containerVariants} className="mb-12 sm:mb-16">
+        <motion.div variants={headerVariants} className="mb-10 lg:mb-6">
           <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-[-0.04em] text-ink-heading leading-[1.08] mb-3">
             Tech Stack &amp; Skills
           </h2>
           <p className="text-sm sm:text-base lg:text-lg text-ink-body font-normal leading-relaxed max-w-2xl mt-3">
-            Tested frameworks, modern databases, and machine learning pipelines used to build resilient software and applied AI tools.
+            The tools behind each project, from web interfaces and APIs to applied machine learning.
           </p>
         </motion.div>
 
-        {/* Bento grid layout */}
-        <motion.div
-          variants={staggerVariants}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
-        >
-          {skills.map((group) => {
-            const IconComponent = CATEGORY_ICONS[group.category] || Code2;
-            const isWide = group.id === "ai-dl-nlp";
-            const subtitle = CATEGORY_SUBTITLES[group.category];
-
-            return (
-              <motion.div
-                key={group.id}
-                variants={itemVariants}
-                className={`group relative rounded-3xl border border-border-warm bg-white text-ink shadow-[0_4px_24px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.11),0_4px_16px_rgba(0,0,0,0.05)] hover:border-ink/40 transition-[box-shadow,border-color] duration-300 overflow-hidden ${
-                  isWide ? "md:col-span-2 lg:col-span-2" : "col-span-1"
+        <ul ref={listRef} data-skill-list>
+          {skills.map(({ id, category, focus, uses }) => (
+            <li
+              key={id}
+              className={`skill-row relative grid content-center gap-5 border-t border-ink/15 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-16 ${
+                focus ? "lg:min-h-[58vh]" : "lg:min-h-[34vh]"
+              }`}
+            >
+              <span aria-hidden="true" className="skill-line absolute inset-x-0 -top-px hidden h-[3px] origin-left bg-[#b8401c] lg:block" />
+              <h3
+                className={`skill-name text-balance text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-4xl sm:leading-[1.05] ${
+                  focus ? "lg:text-[clamp(3.5rem,5.6vw,5.25rem)]" : "lg:text-[clamp(2.75rem,4.2vw,4rem)]"
                 }`}
               >
-                <SpotlightCard
-                  className="h-full p-6 sm:p-7 flex flex-col justify-between"
-                  spotlightColor="rgba(232, 97, 58, 0.05)"
-                  borderColor="rgba(17, 17, 16, 0.18)"
-                >
-                  <div className="relative z-10">
-                    {/* Header */}
-                    <div className="flex items-start justify-between gap-3 mb-6 pb-4 border-b border-black/[0.08]">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-2xl bg-canvas-alt text-[#e8613a] shrink-0 border border-border-warm-soft">
-                          <IconComponent size={18} strokeWidth={2} />
-                        </div>
-                        <div>
-                          <h3 className="text-base sm:text-lg font-bold text-ink-heading group-hover:text-black transition-colors">
-                            {group.category}
-                          </h3>
-                          {subtitle && (
-                            <p className="text-xs text-[#5e5c54] mt-0.5">
-                              {subtitle}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {isWide ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ink text-[10px] font-mono font-bold uppercase tracking-wider text-white shadow-sm shrink-0">
-                          <Terminal size={12} className="text-[#e8613a]" />
-                          <ShinyText text="Core Emphasis" className="text-white font-mono font-bold" />
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-mono font-semibold text-[#5e5c54] tabular-nums shrink-0">
-                          {group.items.length} items
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Tags */}
-                    <div className="flex flex-wrap gap-2">
-                      {group.items.map((item) => (
-                        <Tag
-                          key={item}
-                          className="bg-canvas-alt text-ink font-mono text-[11px] font-bold border border-border-warm-soft hover:bg-ink hover:text-white hover:border-ink transition-all duration-200"
-                        >
-                          {item}
-                        </Tag>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Bottom micro-metadata */}
-                  <div className="relative z-10 mt-6 pt-4 border-t border-black/[0.08] flex items-center justify-between text-[11px] text-[#73716a]">
-                    <span>Verified in production / lab</span>
-                    <span className="group-hover:text-[#e8613a] transition-colors font-bold">↗</span>
-                  </div>
-                </SpotlightCard>
-              </motion.div>
-            );
-          })}
-        </motion.div>
+                {category}
+              </h3>
+              <ul className="space-y-4 lg:space-y-5 lg:pr-[4.5rem]">
+                {uses.map(({ tools, where }, i) => (
+                  <li key={where} className="skill-use" style={{ "--i": i }}>
+                    <p className="text-base font-bold leading-snug tracking-[-0.01em] sm:text-lg lg:text-xl">{tools.join(", ")}</p>
+                    <p className="skill-where mt-0.5 text-sm font-medium lg:text-base">{where}</p>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
       </div>
     </SectionWrapper>
   );

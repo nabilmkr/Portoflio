@@ -1,77 +1,69 @@
 /* 05_Tech_Spec.md §6 — SkillGroup schema */
-/* 06_Content.md §3 — Tech Stack & Skills */
+/* 06_Content.md §3 — Tech Stack & Skills
+ * `where` names the project or training that backs the tools; keep it in line with
+ * the case studies, experience.js and the resume. `short` is the navbar label. */
 
 const skills = [
   {
     id: "programming-languages",
     category: "Languages",
-    items: ["Python", "JavaScript", "PHP", "HTML", "CSS"],
-    order: 1,
+    short: "Languages",
+    uses: [
+      { tools: ["Python"], where: "Gap Sense, Cuanify, Smart Fan CV Control" },
+      { tools: ["PHP"], where: "Luxe News, Cuanify" },
+      { tools: ["JavaScript", "HTML", "CSS"], where: "Web interfaces" },
+    ],
   },
   {
     id: "frontend",
     category: "Frontend",
-    items: [
-      "React.js",
-      "Vite",
-      "Tailwind CSS",
-      "React Router",
-      "Axios",
+    short: "Frontend",
+    uses: [
+      { tools: ["React.js"], where: "QID, Luxe News" },
+      { tools: ["Vite", "Tailwind CSS", "React Router", "Axios"], where: "Luxe News" },
     ],
-    order: 2,
   },
   {
     id: "backend-db",
     category: "Backend & Database",
-    items: [
-      "Laravel",
-      "FastAPI",
-      "REST API",
-      "Laravel Sanctum",
-      "MySQL",
-      "Filament",
+    short: "Backend",
+    uses: [
+      { tools: ["Laravel", "Laravel Sanctum", "REST API"], where: "Luxe News, Cuanify" },
+      { tools: ["FastAPI"], where: "Gap Sense, Cuanify, Smart Fan CV Control" },
+      { tools: ["MySQL"], where: "QID, Luxe News, Cuanify" },
+      { tools: ["Filament"], where: "Luxe News" },
     ],
-    order: 3,
   },
   {
     id: "ai-dl-nlp",
     category: "AI & Machine Learning",
-    items: [
-      "Sentence-BERT (SBERT)",
-      "TensorFlow",
-      "Scikit-learn",
-      "Random Forest",
-      "OpenCV",
-      "MediaPipe",
-      "DeepFace (ArcFace)",
-      "Pandas & NumPy",
+    short: "AI & ML",
+    focus: true,
+    uses: [
+      { tools: ["Sentence-BERT (SBERT)", "TensorFlow", "Pandas & NumPy"], where: "Gap Sense" },
+      { tools: ["Scikit-learn", "Random Forest"], where: "Cuanify" },
+      { tools: ["OpenCV", "MediaPipe", "DeepFace (ArcFace)"], where: "Smart Fan CV Control" },
     ],
-    order: 4,
   },
   {
     id: "cloud-devops",
     category: "Cloud & DevOps",
-    items: [
-      "AWS",
-      "Microsoft Azure",
-      "GitHub Actions (CI/CD)",
-      "Hugging Face Spaces",
-      "Streamlit Cloud",
+    short: "Cloud",
+    uses: [
+      { tools: ["GitHub Actions (CI/CD)", "Hugging Face Spaces", "Streamlit Cloud"], where: "Gap Sense" },
+      { tools: ["AWS"], where: "AWS Academy training" },
+      { tools: ["Microsoft Azure"], where: "Microsoft Elevate training" },
     ],
-    order: 5,
   },
   {
     id: "tools-workflow",
     category: "Tools & Workflow",
-    items: [
-      "Git",
-      "GitHub",
-      "Postman",
-      "Figma",
-      "Notion",
+    short: "Tools",
+    uses: [
+      { tools: ["Git", "GitHub", "Postman"], where: "Development" },
+      { tools: ["Figma", "Notion"], where: "Design and planning" },
     ],
-    order: 6,
   },
 ];
 
-export default skills.sort((a, b) => a.order - b.order);
+export default skills;

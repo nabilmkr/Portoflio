@@ -140,3 +140,20 @@
   .chapter-bar nav a:not(:hover) .opacity-75 { opacity: .91; }
   .chapter-bar .chapter-line { bottom: 12px; height: 2px; border-radius: 4px; overflow: hidden; }
 }
+
+/* --focus runs 0 to 1 with scroll (SkillsSection). Dim text still clears 4.5:1. */
+.skill-name, .skill-use { color: #111110; }
+.skill-where { color: #a63816; }
+@media (min-width: 1024px) {
+  .skill-name {
+    color: color-mix(in srgb, #111110 calc(var(--focus, 1) * 100%), #737067);
+    transform: scale(calc(.7 + .3 * var(--focus, 1)));
+    transform-origin: 0 50%;
+  }
+  .skill-use {
+    color: color-mix(in srgb, #111110 calc(var(--focus, 1) * 100%), #737067);
+    transform: translateX(calc(min(1, (1 - var(--focus, 1)) * (1 + var(--i) * .5)) * 4rem));
+  }
+  .skill-where { color: color-mix(in srgb, #a63816 calc(var(--focus, 1) * 100%), #737067); }
+  .skill-line { transform: scaleX(var(--focus, 1)); }
+}

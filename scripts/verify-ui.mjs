@@ -310,6 +310,80 @@ await check("navbar: tone follows section, line fills, menu closes with Escape",
     await p.context().close();
   }
 });
+await check("skills: every category lights up in order without moving the layout", async () => {
+  const names = ["Languages", "Frontend", "Backend", "AI & ML", "Cloud", "Tools"];
+  for (const [width, height] of [[390, 844], [1024, 768], [1280, 640], [1525, 786], [1920, 1080]]) {
+    /* Reduced motion on purpose: desktop scroll effects must not depend on the OS setting. */
+    const p = await open(width, { height, reducedMotion: "reduce" });
+    const text = await p.locator("#skills").innerText();
+    for (const t of ["GitHub Actions (CI/CD)", "AWS Academy training", "Smart Fan CV Control"]) assert.ok(text.includes(t), `${width} missing ${t}`);
+    const r = await p.evaluate(async () => {
+      const rows = [...document.querySelector("[data-skill-list]").children];
+      const wrapper = document.getElementById("skills"), panel = wrapper.querySelector("[data-panel]");
+      const from = wrapper.getBoundingClientRect().top + scrollY, to = from + Math.max(0, panel.offsetHeight - innerHeight);
+      const order = [], peak = rows.map(() => 0), cut = new Set(), heights = new Set();
+      for (let y = from; ; y = Math.min(to, y + 40)) {
+        scrollTo({ top: y, behavior: "instant" });
+        await new Promise((f) => setTimeout(f, 50));
+        rows.forEach((row, i) => { peak[i] = Math.max(peak[i], +row.style.getPropertyValue("--focus")); });
+        const i = rows.findIndex((row) => row.hasAttribute("data-current"));
+        if (order.at(-1) !== i) order.push(i);
+        heights.add(panel.offsetHeight);
+        for (const e of panel.querySelectorAll("h3, .skill-use p")) {
+          const b = e.getBoundingClientRect();
+          if (e.scrollWidth > e.clientWidth + 1 || b.right > innerWidth) cut.add(e.textContent);
+        }
+        if (y >= to) break;
+      }
+      for (const e of panel.querySelectorAll("h3")) {
+        const s = getComputedStyle(e);
+        if (parseFloat(s.lineHeight) < parseFloat(s.fontSize)) cut.add(`${e.textContent} lines collide`);
+      }
+      return { order, peak, cut: [...cut], heights: heights.size, screens: +(panel.offsetHeight / innerHeight).toFixed(2), overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    console.log("  skills", width, JSON.stringify(r));
+    assert.ok(!r.cut.length && r.heights === 1 && r.overflow <= 0, `${width} ${JSON.stringify(r)}`);
+    if (width < 1024) assert.deepEqual([r.order, Math.max(...r.peak)], [[-1], 0], `${width} must stay a plain list`);
+    else {
+      assert.deepEqual(r.order, names.map((_, i) => i), `${width} order`);
+      assert.ok(r.peak.every((v) => v > 0.98), `${width} a row never lights up ${r.peak}`);
+      const nav = await p.evaluate(() => { const e = document.querySelector("[data-nav-chapter]"); return [e?.textContent, e && e.scrollWidth > e.clientWidth]; });
+      assert.deepEqual(nav, [names.at(-1), false], `${width} nav`);
+    }
+    assert.deepEqual(p.errors, []);
+    await p.context().close();
+  }
+});
+await check("no section text shows in the gap above the floating navbar", async () => {
+  for (const [width, height] of [[1280, 640], [1525, 786]]) {
+    const p = await open(width, { height, reducedMotion: "reduce" });
+    const leaks = [];
+    for (const id of ["projects", "skills", "experience"]) {
+      const [from, length] = await p.evaluate((i) => {
+        const s = document.getElementById(i);
+        return [s.getBoundingClientRect().top + scrollY, s.querySelector("[data-panel]").offsetHeight - innerHeight];
+      }, id);
+      /* Runs past the end so the receding panel is covered too. */
+      for (let y = from; y <= from + length + height * 0.6; y += 90) {
+        await p.evaluate((v) => scrollTo({ top: v, behavior: "instant" }), y);
+        await p.waitForTimeout(60);
+        const shot = (await p.screenshot({ clip: { x: 60, y: 0, width: width - 120, height: 8 } })).toString("base64");
+        const spread = await p.evaluate(async (data) => {
+          const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (s) => s.charCodeAt(0))]));
+          const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d");
+          ctx.drawImage(image, 0, 0);
+          const d = ctx.getImageData(0, 0, image.width, image.height).data;
+          let min = 255, max = 0;
+          for (let i = 0; i < d.length; i += 4) { min = Math.min(min, d[i + 1]); max = Math.max(max, d[i + 1]); }
+          return max - min;
+        }, shot);
+        if (spread > 16) leaks.push(`${id}@${Math.round(y - from)}:${spread}`);
+      }
+    }
+    assert.deepEqual(leaks, [], `${width} leaks`);
+    await p.context().close();
+  }
+});
 await check("experience: all chapters on the page, list stays put and tracks them", async () => {
   const names = ["Work", "Leadership", "Education", "Certifications"];
   const list = '[aria-label="Experience chapters"]';
